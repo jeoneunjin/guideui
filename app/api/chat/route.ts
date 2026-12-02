@@ -9,7 +9,7 @@ import { ALLOWED_IMPORT_SOURCES } from '@/lib/code/allowed-imports'
 import { logUsage } from '@/lib/usage-log'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
-import { searchGuideChunks, type GuideSearchResult } from '@/lib/rag/search'
+import { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD, type GuideSearchResult } from '@/lib/rag/search'
 import { toGuidelineSources, GUIDELINE_SOURCES_HEADER } from '@/lib/rag/guideline-sources'
 
 const MAX_HISTORY_MESSAGES = 10 // 최근 5턴(사용자+어시스턴트) 정도만 모델에 보냄
@@ -36,7 +36,7 @@ async function fetchGuidelines(query: string): Promise<GuideSearchResult[]> {
     if (!supabase) return []
     const guideSetId = await findDemoGuideSetId(supabase)
     if (!guideSetId) return []
-    return await searchGuideChunks(supabase, guideSetId, query)
+    return await searchGuideChunks(supabase, guideSetId, query, 5, GUIDELINE_INJECTION_MATCH_THRESHOLD)
   } catch (error) {
     console.error('가이드 검색 실패:', error)
     return []

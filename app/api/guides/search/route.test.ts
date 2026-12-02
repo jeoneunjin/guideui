@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { streamText } from 'ai'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
-import { searchGuideChunks } from '@/lib/rag/search'
+import { searchGuideChunks, GUIDE_SEARCH_MATCH_THRESHOLD } from '@/lib/rag/search'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ streamText: vi.fn() }))
 vi.mock('@/lib/supabase/admin', () => ({ createSupabaseAdminClient: vi.fn() }))
 vi.mock('@/lib/rag/demo-guide-set', () => ({ findDemoGuideSetId: vi.fn() }))
-vi.mock('@/lib/rag/search', () => ({ searchGuideChunks: vi.fn() }))
+vi.mock('@/lib/rag/search', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rag/search')>()
+  return { ...actual, searchGuideChunks: vi.fn() }
+})
 
 const mockStreamText = vi.mocked(streamText)
 const mockCreateSupabaseAdminClient = vi.mocked(createSupabaseAdminClient)
@@ -79,6 +82,13 @@ describe('POST /api/guides/search', () => {
 
     const res = await POST(request({ question: '버튼 배치 규칙이 뭐예요?' }))
 
+    expect(mockSearchGuideChunks).toHaveBeenCalledWith(
+      {},
+      'guide-set-1',
+      '버튼 배치 규칙이 뭐예요?',
+      5,
+      GUIDE_SEARCH_MATCH_THRESHOLD,
+    )
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
     const header = res.headers.get('X-Guideline-Sources')

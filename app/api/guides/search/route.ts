@@ -5,7 +5,7 @@ import { getGenerationModel } from '@/lib/llm'
 import { buildSearchAnswerPrompt } from '@/lib/search-prompt'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
-import { searchGuideChunks } from '@/lib/rag/search'
+import { searchGuideChunks, GUIDE_SEARCH_MATCH_THRESHOLD } from '@/lib/rag/search'
 import { toGuidelineSources, GUIDELINE_SOURCES_HEADER } from '@/lib/rag/guideline-sources'
 
 const SearchRequestSchema = z.object({ question: z.string().min(1) })
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: '검색 서버가 응답하지 않는 것이 원인이에요.' }, { status: 500 })
     }
 
-    const guidelines = await searchGuideChunks(supabase, guideSetId, question)
+    const guidelines = await searchGuideChunks(supabase, guideSetId, question, 5, GUIDE_SEARCH_MATCH_THRESHOLD)
     if (guidelines.length === 0) {
       return NextResponse.json({ noResult: true })
     }
