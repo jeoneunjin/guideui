@@ -529,8 +529,35 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   해당 카드로 스크롤 확인. 완전히 무관한 질문("환불 정책", "오늘 날씨")도 임계값(0.3)이
   느슨해 결과가 나오는 것 확인 — no-result 트리거 자체는 유닛 테스트로 검증됐고, 임계값을
   실제로 의미 있게 만드는 건 #51에서.
-- 다음은 #51(검색 결과 없음 처리 및 유사도 임계값 튜닝) — STAGE 6에 남은 마지막 이슈.
-  `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건 이제
-  안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와 다시 확인함 —
-  그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만 쓰고,
-  실동작 검증은 계속 로컬 + 실제 Supabase로 함.
+- #51 검색 결과 없음 처리 및 유사도 임계값 튜닝 — `match_guide_chunks`(#46)의 느슨한 기본값
+  (0.3)이 사실상 아무것도 못 걸러서(#50에서 "오늘 날씨가 어떤가요?" 같은 완전 무관한 질문도
+  결과가 나오는 걸 발견) 실제 Supabase + 실제 Gemini로 관련 질의 5개·무관 질의 5개(각 상위
+  5개 결과, 총 25개씩)의 원시 유사도를 측정. 관련 질의는 전부 0.666~0.808, 무관 질의는
+  전부 0.504~0.596으로 겹치는 구간 없이 깔끔하게 갈림 — 단, 이건 문서 8개짜리 좁은 주제
+  범위에서 나온 결과라 규칙이 훨씬 방대해지면 이 폭이 좁아지거나 겹칠 수 있다는 것도 같이
+  기록해둠(실측 샘플 크기·다양성의 한계, 나중에 규모가 커지면 샘플을 늘리고 극값 대신
+  분위수 기반으로, `eval/prompts.json`처럼 holdout 검증까지 가야 함).
+
+  같은 `match_guide_chunks`를 `/api/chat`(생성 주입)과 `/api/guides/search`(직접 답변)
+  두 곳이 쓰는데 틀렸을 때 손해 방향이 반대라서(생성은 가이드를 놓치면 RAG 효과 자체가
+  사라지는 손해가 크고 잘못 주입해도 프롬프트가 알아서 거르니 손해가 작아 recall 우선,
+  검색은 무관한 내용으로 그럴듯하게 답변하면 손해가 크고 결과 없음은 다시 검색하면 그만이라
+  precision 우선) 임계값을 하나가 아니라 둘로 분리: `GUIDELINE_INJECTION_MATCH_THRESHOLD
+  = 0.5`(생성용, 관련 질의 범위보다 충분히 낮게), `GUIDE_SEARCH_MATCH_THRESHOLD = 0.65`
+  (검색용, 두 클러스터 사이 빈 구간 한가운데). `lib/rag/search.ts`의 `searchGuideChunks`에
+  `matchThreshold` 파라미터 추가, SQL 함수 기본값도 0.3→0.5로 교체(향후 threshold 안
+  넘기는 직접 호출 안전망). 두 라우트 테스트에 실제로 올바른 임계값 상수를 넘기는지 검증하는
+  어서션 추가. 실제 Supabase + 실제 Gemini로 라이브 검증: #50 때 뚫렸던 무관 질의 3개
+  전부 결과 없음으로 정상 차단, 관련 질의는 여전히 정상 답변, `/api/chat` 생성 경로도
+  회귀 없이 가이드 5개 정상 주입 확인.
+
+- **STAGE 6 · RAG 생성 연결·가이드 검색 마일스톤 이슈 6개(#46~#51) 전부 완료, 마일스톤
+  CLOSED.** 다음은 STAGE 7 · 접근성 자동 검사(이슈 5개: #52~#56, 전부 OPEN) — 지금
+  `/workspace`의 "접근성 검사" 패널(`features/workspace/preview.tsx`)은 `fixed` prop
+  하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이고, axe-core는 프로젝트 전체에서
+  `e2e/a11y.spec.ts`(GuideUI 서비스 자체 화면 검사, #15)에만 쓰이고 있어서 "AI가 생성한
+  컴포넌트"를 검사하는 기능은 이번 STAGE에서 처음 실제로 연결됨. STAGE 8(AI 자동 수정,
+  `/api/fix` 등)도 아직 전부 OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를
+  Vercel에 등록하는 건 이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로
+  사용자와 다시 확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용
+  스모크 테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase로 함.
