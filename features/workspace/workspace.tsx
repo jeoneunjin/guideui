@@ -8,6 +8,7 @@ import { Chat } from '@/features/workspace/chat'
 import { Editor } from '@/features/workspace/editor'
 import { Preview } from '@/features/workspace/preview'
 import { useWorkspaceStore } from '@/features/workspace/workspace-store'
+import { useA11yResultListener } from '@/features/workspace/use-a11y-result-listener'
 import type { RestoredSession } from '@/features/workspace/restore-session'
 
 export function Workspace({
@@ -18,6 +19,7 @@ export function Workspace({
   initialSession?: RestoredSession | null
 }) {
   const hydrateSession = useWorkspaceStore((s) => s.hydrateSession)
+  useA11yResultListener()
   const hasHydratedRef = useRef(false)
   if (!hasHydratedRef.current) {
     hasHydratedRef.current = true
