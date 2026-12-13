@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { buildSandboxFiles, buildSandboxOptions, hashCode } from './sandbox-files'
 import { useWorkspaceStore } from './workspace-store'
 import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
+import { extractLineFromViolation } from './inject-data-loc'
 import type { A11yCheckResult } from './a11y-message'
 
 // 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
@@ -44,13 +45,19 @@ function PreviewContent({ onRetry }: { onRetry: () => void }) {
   return <SandpackPreview showOpenInCodeSandbox={false} showSandpackErrorOverlay={false} style={{ height: '100%' }} />
 }
 
-function ViolationCard({ violation }: { violation: A11yCheckResult }) {
+function ViolationCard({ violation, onJumpToLine }: { violation: A11yCheckResult; onJumpToLine: (line: number) => void }) {
+  const line = extractLineFromViolation(violation)
   return (
     <div className="border border-line bg-surface p-3 text-sm">
       <span className="mr-2 rounded-full border border-line px-2 py-1 text-xs text-danger-700">
         {getA11yImpactLabel(violation.impact)}
       </span>
       {violation.help}
+      {line !== null && (
+        <button type="button" className="ml-2 text-fg-brand underline" onClick={() => onJumpToLine(line)}>
+          {line}번째 줄 보기
+        </button>
+      )}
     </div>
   )
 }
@@ -61,6 +68,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const a11yIncomplete = useWorkspaceStore((s) => s.a11yIncomplete)
   const a11yError = useWorkspaceStore((s) => s.a11yError)
   const resetA11yResult = useWorkspaceStore((s) => s.resetA11yResult)
+  const requestLineJump = useWorkspaceStore((s) => s.requestLineJump)
   const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
@@ -118,7 +126,9 @@ export function Preview({ streaming }: { streaming: boolean }) {
         {sortedViolations.length === 0 ? (
           <p className="text-sm text-fg-secondary">위반이 없어요.</p>
         ) : (
-          sortedViolations.map((v, i) => <ViolationCard key={`${v.id}-${i}`} violation={v} />)
+          sortedViolations.map((v, i) => (
+            <ViolationCard key={`${v.id}-${i}`} violation={v} onJumpToLine={requestLineJump} />
+          ))
         )}
         <Button variant="ghost" className="w-fit" onClick={handleRecheck}>다시 검사하기</Button>
       </>

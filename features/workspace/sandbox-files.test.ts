@@ -12,10 +12,11 @@ describe('hashCode', () => {
 })
 
 describe('buildSandboxFiles', () => {
-  it('/GeneratedComponent.tsx에는 원본 코드를 그대로 담는다', () => {
+  it('/GeneratedComponent.tsx에는 data-loc이 주입된 코드를 담는다', () => {
     const code = 'export default function X() { return <div>raw</div> }'
     const files = buildSandboxFiles(code)
-    expect(files['/GeneratedComponent.tsx']).toBe(code)
+    expect(files['/GeneratedComponent.tsx']).toContain('raw')
+    expect(files['/GeneratedComponent.tsx']).toContain('data-loc=')
   })
 
   it('/App.tsx에 axe-core 실행 로직을 포함한다', () => {
