@@ -3,12 +3,11 @@ import { SANDBOX_COMPONENT_FILES } from './sandbox-components'
 
 // Sandpack은 코드가 바뀔 때마다 항상 iframe을 완전히 새로 마운트하지는 않는다 — 변경
 // 폭이 작으면 바뀐 모듈(GeneratedComponent)만 Fast-Refresh 식으로 갈아끼우고 App은
-// 그대로 유지한다. App.tsx는 매번 똑같은 고정 템플릿 문자열이라 그 자체만으로는 "코드가
-// 바뀌었는지" 알 수 없으므로, code의 해시를 템플릿에 상수로 박아 넣어 useEffect 의존성으로
-// 쓴다 — App.tsx 파일 내용이 실제로 달라지고(상수 값이 바뀜) 그 값이 의존성 배열에서
-// 바뀌었으니, Sandpack이 완전 리마운트를 하든 Fast-Refresh만 하든 React가 effect를
-// 확실히 다시 실행한다.
-function hashCode(value: string): string {
+// 그대로 유지한다. 이 해시는 preview.tsx가 SandpackProvider의 key로 사용해서 코드가
+// 바뀔 때마다 React가 SandpackProvider 전체를 확실히 언마운트·재마운트하게 만드는 데
+// 쓴다 — Sandpack 내부 Fast-Refresh/에러-복구 동작에 기대지 않고 React의 key 시맨틱
+// (키가 바뀌면 무조건 새로 마운트)으로 강제한다.
+export function hashCode(value: string): string {
   let hash = 0
   for (let i = 0; i < value.length; i++) {
     hash = (hash * 31 + value.charCodeAt(i)) | 0
@@ -17,7 +16,6 @@ function hashCode(value: string): string {
 }
 
 export function buildSandboxFiles(code: string): Record<string, string> {
-  const codeVersion = hashCode(code)
   return {
     ...SANDBOX_COMPONENT_FILES,
     '/App.tsx': `import { useEffect } from 'react'
@@ -26,7 +24,6 @@ import GeneratedComponent from './GeneratedComponent'
 // axe-core 버전은 @axe-core/playwright(e2e/a11y.spec.ts)와 맞춤 — 서비스 자체 화면 검사와
 // 생성 컴포넌트 검사가 같은 규칙 세트를 쓰게 하기 위함.
 const AXE_SCRIPT_SRC = 'https://cdn.jsdelivr.net/npm/axe-core@4.13.0/axe.min.js'
-const CODE_VERSION = ${JSON.stringify(codeVersion)}
 
 export default function App() {
   useEffect(() => {
@@ -86,7 +83,7 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [CODE_VERSION])
+  }, [])
 
   return (
     <main className="p-6">

@@ -1,16 +1,15 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { SandpackProvider, SandpackPreview, useSandpack, useSandpackShell } from '@codesandbox/sandpack-react'
+import { SandpackProvider, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
-import { buildSandboxFiles, buildSandboxOptions } from './sandbox-files'
+import { buildSandboxFiles, buildSandboxOptions, hashCode } from './sandbox-files'
 import { useWorkspaceStore } from './workspace-store'
 import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
 import type { A11yCheckResult } from './a11y-message'
 
-function PreviewContent() {
+function PreviewContent({ onRetry }: { onRetry: () => void }) {
   const { sandpack } = useSandpack()
-  const { restart } = useSandpackShell()
   const error = sandpack.error
 
   if (error) {
@@ -27,7 +26,11 @@ function PreviewContent() {
             {error.line ? `:${error.line}` : ''}
           </p>
         )}
-        <Button variant="secondary" size="sm" className="mt-2 w-fit" onClick={() => restart()}>
+        {/* useSandpackShell().restart()는 Node 프로세스 재시작용 API라 이 정적 번들러
+            템플릿에서는 에러 상태를 못 풀어주는 경우가 있다(한 번 파싱 에러가 난 모듈을
+            Fast-Refresh로 복구 못 하는 Sandpack 내부 동작). 부모의 key 리마운트를 그대로
+            재사용해서 확실하게 복구한다. */}
+        <Button variant="secondary" size="sm" className="mt-2 w-fit" onClick={onRetry}>
           다시 시도하기
         </Button>
       </div>
@@ -57,6 +60,12 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
+  // Sandpack은 변경 폭이 작은 코드 수정을 Fast-Refresh로 처리하고 App을 리마운트하지
+  // 않는 경우가 있다 — 그러면 axe 재실행도 안 되고, 한 번 컴파일 에러가 난 뒤 코드를
+  // 고쳐도 에러 상태가 안 풀리기도 한다(둘 다 실제로 재현됨). 코드 내용의 해시를
+  // SandpackProvider의 key로 써서, 코드가 바뀔 때마다 React가 SandpackProvider 전체를
+  // 확실히 새로 마운트하게 만든다 — Sandpack 내부 동작에 기대지 않는 더 안전한 방법.
+  const codeKey = useMemo(() => hashCode(code), [code])
   // 코드가 바뀌면 이전 결과를 지운다 — 안 그러면 새 코드가 화면에 뜬 뒤에도 이전
   // 코드를 검사한 결과가 "지금 코드의 결과"인 것처럼 잠깐 남아있게 된다.
   useEffect(() => {
@@ -65,8 +74,8 @@ export function Preview({ streaming }: { streaming: boolean }) {
 
   function handleRecheck() {
     resetA11yResult()
-    // SandpackProvider를 key로 리마운트해서 /App.tsx의 axe 실행을 처음부터 다시 태운다.
-    // useSandpackShell().restart()는 SandpackProvider 내부 컨텍스트라 이 패널(바깥 영역)에선 못 쓴다.
+    // codeKey가 안 바뀌어도(코드는 그대로인데 수동으로 재검사하고 싶은 경우) 강제로
+    // 리마운트되도록 별도 카운터를 같이 key에 섞는다.
     setRecheckKey((k) => k + 1)
   }
 
@@ -111,8 +120,14 @@ export function Preview({ streaming }: { streaming: boolean }) {
         {streaming ? (
           <p className="text-sm text-fg-secondary">코드 생성이 끝나면 미리보기가 표시돼요</p>
         ) : (
-          <SandpackProvider key={recheckKey} template="react-ts" files={files} options={options} style={{ height: 440 }}>
-            <PreviewContent />
+          <SandpackProvider
+            key={`${codeKey}:${recheckKey}`}
+            template="react-ts"
+            files={files}
+            options={options}
+            style={{ height: 440 }}
+          >
+            <PreviewContent onRetry={handleRecheck} />
           </SandpackProvider>
         )}
       </div>
