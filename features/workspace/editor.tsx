@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { Monaco } from '@monaco-editor/react'
+import type { Monaco, OnMount } from '@monaco-editor/react'
 import MonacoEditor, { DiffEditor } from '@monaco-editor/react'
 import { Copy, Download, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -64,6 +64,7 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
   const sessionId = useWorkspaceStore((s) => s.sessionId)
   const latestVersion = useWorkspaceStore((s) => s.latestVersion)
   const incrementVersion = useWorkspaceStore((s) => s.incrementVersion)
+  const lineJumpRequest = useWorkspaceStore((s) => s.lineJumpRequest)
   const versionsQuery = useVersionList(sessionId)
   const versions = versionsQuery.data ?? []
   const saveVersion = useSaveVersion()
@@ -72,6 +73,7 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
   const pendingValueRef = useRef<string | null>(null)
   const streamingRef = useRef(streaming)
   streamingRef.current = streaming
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null)
   const [copied, setCopied] = useState(false)
   const [diffBase, setDiffBase] = useState<number | null>(null)
   const [diffTarget, setDiffTarget] = useState<number | null>(null)
@@ -222,6 +224,26 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
     }, DEBOUNCE_MS)
   }
 
+  function revealLine(editor: Parameters<OnMount>[0], line: number) {
+    editor.revealLineInCenter(line)
+    editor.setPosition({ lineNumber: line, column: 1 })
+    editor.focus()
+  }
+
+  const handleEditorMount: OnMount = (editor) => {
+    editorRef.current = editor
+    // 코드 탭이 아니어서(Diff/버전) 에디터가 언마운트돼 있던 중에 줄 이동 요청이 왔다면,
+    // 지금 막 마운트된 이 시점에 처리한다 — 아래 useEffect는 이미 에디터가 마운트돼 있던
+    // 경우(코드 탭을 보고 있던 중 클릭한 경우)만 커버한다.
+    if (lineJumpRequest) revealLine(editor, lineJumpRequest.line)
+  }
+
+  useEffect(() => {
+    if (!lineJumpRequest) return
+    setTab('코드')
+    if (editorRef.current) revealLine(editorRef.current, lineJumpRequest.line)
+  }, [lineJumpRequest, setTab])
+
   return (
     <section aria-label="코드" className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
@@ -270,6 +292,7 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
               path="GeneratedComponent.tsx"
               theme={MONACO_THEME}
               beforeMount={handleBeforeMount}
+              onMount={handleEditorMount}
               value={code}
               onChange={streaming ? undefined : handleChange}
               options={{ ...MONACO_OPTIONS, readOnly: streaming }}

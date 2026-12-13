@@ -1,5 +1,6 @@
 import { tailwindExtend } from '@/sample-guide/tokens'
 import { SANDBOX_COMPONENT_FILES } from './sandbox-components'
+import { injectDataLoc } from './inject-data-loc'
 
 // Sandpack은 코드가 바뀔 때마다 항상 iframe을 완전히 새로 마운트하지는 않는다 — 변경
 // 폭이 작으면 바뀐 모듈(GeneratedComponent)만 Fast-Refresh 식으로 갈아끼우고 App은
@@ -91,7 +92,7 @@ export default function App() {
     </main>
   )
 }`,
-    '/GeneratedComponent.tsx': code,
+    '/GeneratedComponent.tsx': injectDataLoc(code),
   }
 }
 
