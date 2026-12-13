@@ -649,10 +649,34 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   "검사 중"으로 정직하게 바뀌는 타이밍은 안 늦춰짐(스테일 결과를 최신인 것처럼 보여주지
   않음). 로컬에서 연속 수정으로 미리보기는 매번 즉시 반영(깜빡임 없음)되고 접근성 재검사는
   멈춘 뒤에만 확정되는 것 확인.
-- 다음은 #55(data-loc 주입과 위반 → 코드 줄 이동) — axe 결과의 `nodes[].target`(CSS 셀렉터)을
-  실제 코드 줄 번호로 매핑해서 위반 카드 클릭 시 에디터가 해당 줄로 스크롤되게 하는 단계.
-  STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부 OPEN. `NEXT_PUBLIC_SUPABASE_URL`/
-  `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건 이제 안전하지만(위 "보안 규칙" 참고)
-  STAGE 10(배포 단계)까지 미루기로 사용자와 다시 확인함 — 그 전까지 RAG 관련 PR들의 Vercel
-  프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제
-  Supabase로 함.
+- #55 data-loc 주입과 위반 → 코드 줄 이동 (PR #134) — axe 결과엔 CSS 셀렉터(`nodes[].target`)와
+  outerHTML(`nodes[].html`)만 있고 실제 코드 줄 번호가 없어서 #54 때 미뤄뒀던 "N번째 줄 보기"
+  클릭 기능을 연결. `features/workspace/inject-data-loc.ts`(신규)의 `injectDataLoc`이 생성된
+  코드를 Sandpack에 보내기 직전에만 `@babel/parser`(새 의존성 추가 없이 `lib/code/validate-
+  imports.ts`와 같은 패턴으로 이미 설치된 것 재사용)로 파싱해서 모든 `JSXOpeningElement`의
+  여는 태그 끝에 `data-loc="줄번호"`를 문자열 스플라이스로 끼워 넣는다 — `@babel/traverse`/
+  `generator`로 AST를 재직렬화하는 대신, 파서가 주는 문자 오프셋(`start`/`end`)에 직접
+  끼워 넣는 방식이라 포맷이 안 틀어지고 의존성도 안 늘어남(오프셋 큰 것부터 처리해서 삽입이
+  서로 안 틀어지게 함). TypeScript가 JSX의 `data-*` 속성은 타입 체크 자체를 스킵하는 내장
+  예외가 있어서, `Button`/`Card` 같은 커스텀 컴포넌트(`sandbox-components.ts`)에 끼워 넣어도
+  타입 에러 없이 `{...props}`로 최종 DOM까지 그대로 전달됨(실제 확인함). 이 변환은
+  `/GeneratedComponent.tsx`에만 적용되고 store·에디터·저장 버전엔 안 섞여 들어감. 타이핑
+  중 일시적 문법 에러는 파싱이 실패하므로 원본 코드로 조용히 폴백해서 Sandpack 자체 컴파일
+  에러 오버레이가 평소처럼 뜨게 둠(#54에서 고친 버그들의 회귀 테스트도 겸함). `preview.tsx`의
+  위반 카드가 `extractLineFromViolation`(axe `node.html`에서 `data-loc` 정규식 추출)으로
+  줄 번호를 찾아 있으면 버튼 표시, `<html>` 같은 코드 밖 엘리먼트를 가리키는 위반(예:
+  `page-has-heading-one`)은 버튼 자체가 안 뜨는 게 맞음. 클릭 동작은 `workspace-store.ts`의
+  `lineJumpRequest`/`requestLineJump`를 경유해서 `Preview`가 `Editor`나 모바일 탭 상태를
+  몰라도 되게 분리 — `editor.tsx`는 코드 탭이 이미 열려 있으면 즉시 `revealLineInCenter`,
+  Diff/버전 탭을 보다가 막 코드 탭으로 전환돼 Monaco가 방금 마운트된 경우는 `onMount`
+  콜백에서 처리(두 경로 다 실제로 재현해서 확인). `workspace.tsx`는 같은 필드를 구독해
+  모바일 레이아웃의 "미리보기" 탭을 보던 중이면 "코드" 탭으로 같이 전환. 로컬 + Vercel
+  프리뷰 양쪽에서 이미지 `alt` 누락 위반을 직접 만들어 라이브 검증: 버튼 유무 구분, 코드
+  탭·버전 탭 양쪽에서 클릭 시 정확한 줄로 이동 확인.
+- **STAGE 7 · 접근성 자동 검사 마일스톤 이슈 5개(#52~#56) 중 4개(#52~#55) 완료.** 다음은
+  #56(확인 필요(incomplete) 항목 분리 표시) — 지금까지 요약 줄 숫자로만 보여주던 "확인
+  필요 N건"을 위반처럼 개별 카드로 나열하는 단계. STAGE 8(AI 자동 수정, `/api/fix` 등)도
+  아직 전부 OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에
+  등록하는 건 이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와
+  다시 확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크
+  테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase로 함.
