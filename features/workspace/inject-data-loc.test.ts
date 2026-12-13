@@ -1,7 +1,7 @@
 import { parse } from '@babel/parser'
 import { describe, expect, it } from 'vitest'
 import type { A11yCheckResult } from './a11y-message'
-import { extractLineFromViolation, injectDataLoc } from './inject-data-loc'
+import { extractLineFromA11yResult, injectDataLoc } from './inject-data-loc'
 
 function parsesOk(code: string) {
   expect(() => parse(code, { sourceType: 'module', plugins: ['jsx', 'typescript'] })).not.toThrow()
@@ -77,19 +77,19 @@ describe('injectDataLoc', () => {
   })
 })
 
-describe('extractLineFromViolation', () => {
+describe('extractLineFromA11yResult', () => {
   it('data-loc이 있는 노드에서 줄 번호를 추출한다', () => {
     const v = violation(['<div data-loc="7" class="a">x</div>'])
-    expect(extractLineFromViolation(v)).toBe(7)
+    expect(extractLineFromA11yResult(v)).toBe(7)
   })
 
   it('data-loc이 없으면 null을 반환한다', () => {
     const v = violation(['<html lang="en">'])
-    expect(extractLineFromViolation(v)).toBeNull()
+    expect(extractLineFromA11yResult(v)).toBeNull()
   })
 
   it('여러 노드 중 data-loc이 있는 첫 노드를 찾는다', () => {
     const v = violation(['<html lang="en">', '<p data-loc="12">x</p>'])
-    expect(extractLineFromViolation(v)).toBe(12)
+    expect(extractLineFromA11yResult(v)).toBe(12)
   })
 })

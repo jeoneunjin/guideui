@@ -34,7 +34,8 @@ function collectJsxOpeningElements(node: unknown, out: JsxOpeningElementLike[]):
 
 // GeneratedComponent.tsx를 Sandpack에 보내기 직전, 각 JSX 엘리먼트가 원본 코드의 몇 번째
 // 줄에서 왔는지 data-loc 속성으로 심는다. axe-core가 위반 엘리먼트를 outerHTML로 돌려줄 때
-// 이 속성이 같이 실려오므로, extractLineFromViolation이 그걸 읽어 에디터 줄 이동에 쓴다.
+// 이 속성이 같이 실려오므로, extractLineFromA11yResult가 그걸 읽어 에디터 줄 이동에 쓴다.
+// 위반뿐 아니라 incomplete 항목도 같은 A11yCheckResult 셰이프라 그대로 쓸 수 있다.
 // store/에디터/저장되는 code는 건드리지 않고 Sandpack에 보내는 사본에만 적용한다.
 export function injectDataLoc(code: string): string {
   let ast: ReturnType<typeof parse>
@@ -60,8 +61,8 @@ export function injectDataLoc(code: string): string {
   return result
 }
 
-export function extractLineFromViolation(violation: A11yCheckResult): number | null {
-  for (const node of violation.nodes) {
+export function extractLineFromA11yResult(result: A11yCheckResult): number | null {
+  for (const node of result.nodes) {
     const match = node.html.match(/data-loc="(\d+)"/)
     if (match) return Number(match[1])
   }

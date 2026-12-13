@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SandpackProvider, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { buildSandboxFiles, buildSandboxOptions, hashCode } from './sandbox-files'
 import { useWorkspaceStore } from './workspace-store'
 import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
-import { extractLineFromViolation } from './inject-data-loc'
+import { extractLineFromA11yResult } from './inject-data-loc'
 import type { A11yCheckResult } from './a11y-message'
 
 // 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
@@ -45,14 +46,29 @@ function PreviewContent({ onRetry }: { onRetry: () => void }) {
   return <SandpackPreview showOpenInCodeSandbox={false} showSandpackErrorOverlay={false} style={{ height: '100%' }} />
 }
 
-function ViolationCard({ violation, onJumpToLine }: { violation: A11yCheckResult; onJumpToLine: (line: number) => void }) {
-  const line = extractLineFromViolation(violation)
+function A11yResultCard({
+  result,
+  badgeTone,
+  badgeLabel,
+  onJumpToLine,
+}: {
+  result: A11yCheckResult
+  badgeTone: 'danger' | 'warning'
+  badgeLabel: string
+  onJumpToLine: (line: number) => void
+}) {
+  const line = extractLineFromA11yResult(result)
   return (
     <div className="border border-line bg-surface p-3 text-sm">
-      <span className="mr-2 rounded-full border border-line px-2 py-1 text-xs text-danger-700">
-        {getA11yImpactLabel(violation.impact)}
+      <span
+        className={cn(
+          'mr-2 rounded-full border border-line px-2 py-1 text-xs',
+          badgeTone === 'danger' ? 'text-danger-700' : 'text-warning-700',
+        )}
+      >
+        {badgeLabel}
       </span>
-      {violation.help}
+      {result.help}
       {line !== null && (
         <button type="button" className="ml-2 text-fg-brand underline" onClick={() => onJumpToLine(line)}>
           {line}번째 줄 보기
@@ -117,6 +133,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
     const incompleteCount = a11yIncomplete?.length ?? 0
     const score = calculateA11yScore(a11yViolations)
     const sortedViolations = sortByA11ySeverity(a11yViolations)
+    const sortedIncomplete = a11yIncomplete ? sortByA11ySeverity(a11yIncomplete) : []
     return (
       <>
         <p aria-live="polite" className="text-sm">
@@ -127,8 +144,16 @@ export function Preview({ streaming }: { streaming: boolean }) {
           <p className="text-sm text-fg-secondary">위반이 없어요.</p>
         ) : (
           sortedViolations.map((v, i) => (
-            <ViolationCard key={`${v.id}-${i}`} violation={v} onJumpToLine={requestLineJump} />
+            <A11yResultCard key={`${v.id}-${i}`} result={v} badgeTone="danger" badgeLabel={getA11yImpactLabel(v.impact)} onJumpToLine={requestLineJump} />
           ))
+        )}
+        {sortedIncomplete.length > 0 && (
+          <>
+            <p className="text-sm font-medium">확인이 필요해요</p>
+            {sortedIncomplete.map((r, i) => (
+              <A11yResultCard key={`${r.id}-${i}`} result={r} badgeTone="warning" badgeLabel="확인 필요" onJumpToLine={requestLineJump} />
+            ))}
+          </>
         )}
         <Button variant="ghost" className="w-fit" onClick={handleRecheck}>다시 검사하기</Button>
       </>
