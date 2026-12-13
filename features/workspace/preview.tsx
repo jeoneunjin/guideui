@@ -8,6 +8,10 @@ import { useWorkspaceStore } from './workspace-store'
 import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
 import type { A11yCheckResult } from './a11y-message'
 
+// 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
+// 반영 디바운스보다 더 길게 잡아서, 타이핑 중 짧은 멈춤마다 매번 리마운트되는 걸 줄인다.
+const REMOUNT_DEBOUNCE_MS = 1200
+
 function PreviewContent({ onRetry }: { onRetry: () => void }) {
   const { sandpack } = useSandpack()
   const error = sandpack.error
@@ -60,17 +64,25 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
-  // Sandpack은 변경 폭이 작은 코드 수정을 Fast-Refresh로 처리하고 App을 리마운트하지
-  // 않는 경우가 있다 — 그러면 axe 재실행도 안 되고, 한 번 컴파일 에러가 난 뒤 코드를
-  // 고쳐도 에러 상태가 안 풀리기도 한다(둘 다 실제로 재현됨). 코드 내용의 해시를
-  // SandpackProvider의 key로 써서, 코드가 바뀔 때마다 React가 SandpackProvider 전체를
-  // 확실히 새로 마운트하게 만든다 — Sandpack 내부 동작에 기대지 않는 더 안전한 방법.
-  const codeKey = useMemo(() => hashCode(code), [code])
   // 코드가 바뀌면 이전 결과를 지운다 — 안 그러면 새 코드가 화면에 뜬 뒤에도 이전
-  // 코드를 검사한 결과가 "지금 코드의 결과"인 것처럼 잠깐 남아있게 된다.
+  // 코드를 검사한 결과가 "지금 코드의 결과"인 것처럼 잠깐 남아있게 된다. files는 바로
+  // 위에서 code에 즉시 반응하므로 미리보기 자체는 타이핑할 때마다 Fast-Refresh로 부드럽게
+  // 갱신된다 — "검사 중"으로 바뀌는 시점도 그와 맞춰 즉시, 정직하게 표시한다.
   useEffect(() => {
     resetA11yResult()
   }, [code, resetA11yResult])
+
+  // SandpackProvider를 완전히 새로 마운트시키는 key(접근성 재검사·컴파일 에러 복구가
+  // 걸려있음)는 code 변경에 바로 반응하지 않고 따로 디바운스한다 — 그렇게 안 하면 타이핑
+  // 중 멈출 때마다(단어 사이 등) 매번 번들러가 처음부터 다시 돌면서 미리보기가 깜빡이고,
+  // "아직 수정 중"인 코드까지 매번 재확정하게 된다. 미리보기 자체(files)는 위에서 이미
+  // 즉시 갱신되니, 결과 확정만 타이핑이 잠깐 멈춘 뒤로 미뤄도 손해가 없다.
+  const [debouncedCode, setDebouncedCode] = useState(code)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCode(code), REMOUNT_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [code])
+  const codeKey = useMemo(() => hashCode(debouncedCode), [debouncedCode])
 
   function handleRecheck() {
     resetA11yResult()
