@@ -552,12 +552,38 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   회귀 없이 가이드 5개 정상 주입 확인.
 
 - **STAGE 6 · RAG 생성 연결·가이드 검색 마일스톤 이슈 6개(#46~#51) 전부 완료, 마일스톤
-  CLOSED.** 다음은 STAGE 7 · 접근성 자동 검사(이슈 5개: #52~#56, 전부 OPEN) — 지금
-  `/workspace`의 "접근성 검사" 패널(`features/workspace/preview.tsx`)은 `fixed` prop
-  하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이고, axe-core는 프로젝트 전체에서
-  `e2e/a11y.spec.ts`(GuideUI 서비스 자체 화면 검사, #15)에만 쓰이고 있어서 "AI가 생성한
-  컴포넌트"를 검사하는 기능은 이번 STAGE에서 처음 실제로 연결됨. STAGE 8(AI 자동 수정,
-  `/api/fix` 등)도 아직 전부 OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를
-  Vercel에 등록하는 건 이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로
-  사용자와 다시 확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용
-  스모크 테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase로 함.
+  CLOSED.**
+
+### STAGE 7 · 접근성 자동 검사 (이슈 5개: #52~#56, 진행 중)
+`/workspace`의 "접근성 검사" 패널(`features/workspace/preview.tsx`)은 지금까지 `fixed`
+prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이었고, axe-core는 프로젝트
+전체에서 `e2e/a11y.spec.ts`(GuideUI 서비스 자체 화면 검사, #15)에만 쓰이고 있어서 "AI가
+생성한 컴포넌트"를 검사하는 기능은 이번 STAGE에서 처음 실제로 연결됨.
+- #52 샌드박스 a11y 러너 (axe-core) + postMessage — Sandpack 가상 파일 `/App.tsx`의
+  `useEffect` 안에서 axe-core(4.13.0, `@axe-core/playwright`와 버전 맞춤 — 서비스 자체
+  화면 검사와 생성 컴포넌트 검사가 같은 규칙 세트를 쓰게)를 CDN `<script>` 태그로 직접
+  로드하고(`onload` 콜백으로 로드 완료 명시 확인), 다음 페인트(double `requestAnimationFrame`)가
+  끝난 뒤 `axe.run()`을 실행해 결과(`violations`/`incomplete`)를 `window.top.postMessage`로
+  부모 창에 전달. `externalResources`(Tailwind CDN처럼 로드 순서 안 가리는 것)가 아니라
+  `/App.tsx` 자체에 넣은 이유는 React 마운트 완료가 보장된 `useEffect`를 기준점으로 삼기
+  위함. double rAF를 쓴 이유는 Tailwind CDN이 MutationObserver로 새 클래스를 비동기
+  재처리해서, 마운트 직후 바로 검사하면 색상 대비처럼 계산된 스타일에 의존하는 규칙이
+  아직 반영 안 된 상태를 볼 위험이 있어서(`setTimeout` 고정 지연은 #31/#36에서 이미 두 번
+  레이스를 만들었던 패턴이라 피함). **실제 라이브 테스트로 발견한 버그**: Sandpack이 코드
+  변경마다 매번 새 iframe/window를 만드는 게 아니라 같은 문서 안에서 모듈만 갈아끼우는
+  경우가 있어서 `window.axe`가 이전 마운트의 실행과 공유되고, 이전 `axe.run()`이 끝나기
+  전에 새 실행이 시작되면 axe-core가 `"Axe is already running"` 예외를 던짐 — `window`에
+  프로미스 체인을 걸어 이전 실행 완료 후 이어서 실행하도록 직렬화(`runAxeSerialized`)하고,
+  그래도 겹치는 경우를 대비해 해당 메시지는 "다른 실행이 진짜 결과를 곧 보낼 것"이라는
+  뜻이라 가짜 실패로 보고하지 않고 무시하도록 방어 처리. 수신 측(#53)이 아직 없어서
+  브라우저 콘솔에 직접 리스너를 등록해 검증: 실제 위반(`page-has-heading-one`, h1 없음)이
+  axe-core 표준 형식 그대로 postMessage로 도착하는 것, 연속 3회 생성 요청에도 에러 없이
+  결과만 오는 것(동시성 수정 검증) 확인. 테스트는 `npm run build && npm start`(프로덕션
+  빌드)로 진행 — dev 모드는 StrictMode 이중 마운트로 Sandpack 미리보기가 멈춰 보이는
+  알려진 제약(#20/#21 노트) 때문.
+- 다음은 #53(부모 창 결과 수신 + Zod 검증) — #52가 보낸 postMessage를 `/workspace`
+  페이지가 실제로 받아서 검증하는 단계. STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부
+  OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건
+  이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와 다시
+  확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크
+  테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase로 함.
