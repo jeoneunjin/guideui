@@ -581,8 +581,30 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   결과만 오는 것(동시성 수정 검증) 확인. 테스트는 `npm run build && npm start`(프로덕션
   빌드)로 진행 — dev 모드는 StrictMode 이중 마운트로 Sandpack 미리보기가 멈춰 보이는
   알려진 제약(#20/#21 노트) 때문.
-- 다음은 #53(부모 창 결과 수신 + Zod 검증) — #52가 보낸 postMessage를 `/workspace`
-  페이지가 실제로 받아서 검증하는 단계. STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부
+- #53 부모 창 결과 수신 + Zod 검증 — #52가 샌드박스에서 postMessage로 보내는 axe 결과를
+  `/workspace`가 실제로 받아서 검증하고 store에 저장. `GeneratedComponent.tsx`는 LLM이
+  만든, axe 러너와 같은 iframe/window에서 런타임에 임의의 JS를 실행할 수 있는 코드라
+  가짜 `a11y-result`를 postMessage로 직접 주입할 수 있다는 걸 고려해, 타입 태그만 보고
+  신뢰하지 않고 구조까지 `z.discriminatedUnion`으로 검증(#22 AST 검증·#47 프롬프트
+  인젝션 방어와 같은 "신뢰 경계에서는 검증한다" 원칙의 연장). `features/workspace/
+  a11y-message.ts`(신규)는 axe-core 전체 타입을 그대로 안 쓰고(전이 의존성일 뿐 직접
+  의존성 아님) 실제 쓸 필드(`id`, `impact`, `help`, `helpUrl`,
+  `nodes[].{html,target,failureSummary}`)만 최소로 정의. 리스너(`use-a11y-result-listener.ts`)는
+  Preview 안이 아니라 `Workspace` 컴포넌트에 한 번만 건다 — 모바일/데스크톱 레이아웃에
+  따라 Preview 인스턴스가 0~2개 동시에 존재할 수 있어서(`workspace.tsx`), Preview 내부에
+  걸면 같은 메시지가 중복 처리된다. `preview.tsx`가 `previewCode` 변경 시
+  `resetA11yResult()`를 호출해 이전 코드의 검사 결과가 새 코드의 결과인 것처럼 잠깐
+  남아있는 걸 막고, 에러가 오면 이전 위반 목록도 같이 비워서(결과 없음 + 에러가 오래된
+  결과를 최신으로 보여주는 것보다 정직함) 스테일 데이터를 방지. 실제 Supabase + 실제
+  Gemini로 프로덕션 빌드 라이브 검증: 생성 요청 후 스토어에 실제 axe 결과가 정확한
+  스키마 형태로 채워지는 것, 코드가 바뀔 때 이전 결과가 지워지고 새 결과로 교체되는 것,
+  조작된 메시지(`violations`가 문자열)를 postMessage로 직접 보내도 스토어가 전혀 안
+  바뀌는 것(Zod 검증이 실제로 막음), 무관한 메시지는 조용히 무시되는 것, `a11y-error`가
+  오면 이전 위반 목록도 같이 비워지는 것까지 확인(테스트용 `window.__store` 노출은
+  검증 후 되돌려서 커밋 안 함).
+- 다음은 #54(접근성 패널 및 점수 계산) — #53이 store에 채워둔 `a11yViolations`/
+  `a11yIncomplete`/`a11yError`를 실제로 보여주는 패널 UI와 점수 계산, `workspace-status.ts`의
+  `checking` 상태 전환까지 다루는 단계. STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부
   OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건
   이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와 다시
   확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크
