@@ -3,6 +3,7 @@ import { code as defaultCode } from '@/mocks/workspace'
 import { nextWorkspaceStatus, type WorkspaceEvent, type WorkspaceStatus } from './workspace-status'
 import type { RestoredSession } from './restore-session'
 import type { GuidelineSource } from '@/lib/rag/guideline-sources'
+import type { A11yCheckResult } from './a11y-message'
 
 export type { WorkspaceStatus }
 
@@ -25,6 +26,12 @@ interface WorkspaceState {
   incrementVersion: () => number
   hydrateSession: (session: RestoredSession | null) => void
   reset: () => void
+  a11yViolations: A11yCheckResult[] | null
+  a11yIncomplete: A11yCheckResult[] | null
+  a11yError: string | null
+  setA11yResult: (violations: A11yCheckResult[], incomplete: A11yCheckResult[]) => void
+  setA11yError: (message: string) => void
+  resetA11yResult: () => void
 }
 
 const INITIAL_CODE = defaultCode.join('\n')
@@ -67,5 +74,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       requestError: null,
       sessionId: null,
       latestVersion: 0,
+      a11yViolations: null,
+      a11yIncomplete: null,
+      a11yError: null,
     }),
+  a11yViolations: null,
+  a11yIncomplete: null,
+  a11yError: null,
+  setA11yResult: (violations, incomplete) =>
+    set({ a11yViolations: violations, a11yIncomplete: incomplete, a11yError: null }),
+  setA11yError: (message) => set({ a11yViolations: null, a11yIncomplete: null, a11yError: message }),
+  resetA11yResult: () => set({ a11yViolations: null, a11yIncomplete: null, a11yError: null }),
 }))
