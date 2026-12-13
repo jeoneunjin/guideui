@@ -602,10 +602,57 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   바뀌는 것(Zod 검증이 실제로 막음), 무관한 메시지는 조용히 무시되는 것, `a11y-error`가
   오면 이전 위반 목록도 같이 비워지는 것까지 확인(테스트용 `window.__store` 노출은
   검증 후 되돌려서 커밋 안 함).
-- 다음은 #54(접근성 패널 및 점수 계산) — #53이 store에 채워둔 `a11yViolations`/
-  `a11yIncomplete`/`a11yError`를 실제로 보여주는 패널 UI와 점수 계산, `workspace-status.ts`의
-  `checking` 상태 전환까지 다루는 단계. STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부
-  OPEN. `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건
-  이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와 다시
-  확인함 — 그 전까지 RAG 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크
-  테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase로 함.
+- #54 접근성 패널 및 점수 계산 (PR #133) — `preview.tsx`의 "접근성 검사" 패널을 `fixed` prop
+  기반 v0 목업에서 #53이 store에 채워둔 `a11yViolations`/`a11yIncomplete`/`a11yError` 실제
+  데이터로 교체. 점수는 `features/workspace/a11y-score.ts`(신규)의 `calculateA11yScore`가
+  심각도별 가중치(critical 15/serious 10/moderate 5/minor 2)만큼 100점에서 감점(0점 바닥),
+  위반 목록은 `sortByA11ySeverity`로 심각도 내림차순 정렬 후 배지(한국어 라벨) + `help` 텍스트로
+  나열. 토큰에 danger/warning/success 3단계뿐이라 위반은 전부 danger 톤, "확인 필요"
+  개수만 warning 톤 텍스트로 요약 줄에 표시(개별 나열은 #56). **패널 상태(검사 중/에러/결과)는
+  `workspace-status.ts` 상태 머신이 아니라 store의 a11y 데이터 null 여부로 직접 판단**하도록
+  설계 변경 — 애초 계획엔 `checking` 상태 전환까지 포함했는데, 최초 idle 마운트 시 자동 검사나
+  수동 "다시 검사하기" 둘 다 채팅의 start/finish 흐름과 무관해서 상태 머신 이벤트가 없는
+  케이스라 데이터 null 여부가 더 정확하고 간단했음(실사용처 없는 상태 전환을 미리 만드는 과설계
+  회피). 기능이 없는 "수정하기"(STAGE 8) 버튼은 제거(#102와 같은 원칙).
+
+  **PR 리뷰 중 실제 수동 편집 테스트로 버그 2건 발견, 같은 뿌리 원인**: Sandpack은 코드가
+  바뀔 때마다 항상 iframe을 완전히 새로 마운트하지 않고, 변경 폭이 작으면 `GeneratedComponent`
+  모듈만 Fast-Refresh로 갈아끼우고 `/App.tsx`(및 그 `useEffect([])`)는 그대로 유지한다.
+  (1) 에디터에서 텍스트만 살짝 고쳐도 패널이 "검사 중이에요..."에서 영원히 안 멈췄음 —
+  `App`이 리마운트 안 되니 axe 실행 `useEffect([])`가 다시 안 돎. 1차로는 `code`의 해시를
+  `/App.tsx` 템플릿에 상수로 박아 `useEffect` 의존성으로 쓰는 방법(`CODE_VERSION`)을 시도해
+  해결 확인(로컬에서 `window.addEventListener('message', ...)`로 직접 postMessage 도착 검증).
+  (2) 사용자가 h3→h2처럼 여는/닫는 태그를 각각 수정하다 `<h3>...</h2>` 같은 찰나의 불일치가
+  300ms 디바운스에 걸려 실제 컴파일 에러가 났는데, 그 뒤 완전히 고쳐도 에러 패널이 안
+  풀리고 "다시 시도하기"(`useSandpackShell().restart()`, Node 프로세스 재시작용이라 이 정적
+  번들러 템플릿엔 안 맞음)도 효과 없음 — Sandpack이 에러 난 모듈을 Fast-Refresh만으로 정상
+  상태로 복구 못 하는 경우였음. (1)의 `CODE_VERSION` 땜질은 이 문제엔 안 통해서(우리 커스텀
+  `useEffect`가 아니라 Sandpack 자체 내부 에러 상태라 디펜던시 배열로 못 건드림), 더 근본적인
+  수정으로 **둘 다** 해결: `SandpackProvider`의 `key`를 `code` 해시로 지정해서 코드가 바뀔
+  때마다 React가 SandpackProvider 전체를 확실히 언마운트·재마운트하게 만듦(React 표준 key
+  시맨틱이라 Sandpack 내부 동작에 기대지 않음) — 이 방식이 axe 재실행도 당연히 보장하므로
+  (1)의 `CODE_VERSION` 트릭은 제거(중복 메커니즘 정리). 에러 패널 "다시 시도하기"도
+  `restart()` 대신 부모의 key 리마운트를 재사용하도록 교체. 로컬에서 `<h3>...안내</h2>`로
+  의도적 불일치를 만들어 컴파일 에러 재현 → 닫는 태그까지 고침 → 클릭 없이 자동으로 정상
+  렌더+점수 복구까지 직접 확인.
+
+  **위 수정이 낳은 UX 트레이드오프도 같은 PR 리뷰 중 논의해서 바로 해결**: 코드가 바뀔
+  때마다 곧바로 완전 리마운트하면 정확성은 맞아도, 사용자가 타이핑하다 짧게만 멈춰도(단어
+  사이 등) 매번 번들러가 처음부터 다시 돌아 미리보기가 깜빡이는 문제가 생김(사용자가 직접
+  타이핑해보며 지적). "수정 중인 코드까지 매번 재확정할 필요가 있는가"를 상의했고,
+  VSCode 언어 서버 진단·Lighthouse/axe 패널 등 실무 도구들도 키 입력마다가 아니라 멈췄을
+  때만(또는 수동 트리거) 재계산한다는 선례에 따라 "검사 결과는 eventually-consistent해도
+  된다"고 결론. `files`(미리보기 자체)는 `code`에 즉시 반응해서 타이핑마다 Fast-Refresh로
+  바로 갱신되게 두고, `key`에 쓰는 `codeKey`만 별도 1.2초 디바운스(`debouncedCode`)를 거치게
+  분리 — 미리보기는 부드럽게 즉시 바뀌고, 접근성 재검사·에러 복구가 걸린 완전 리마운트만
+  타이핑이 잠깐 멈춘 뒤로 미뤄짐. `resetA11yResult()`는 그대로 `code` 변경 즉시 실행돼서
+  "검사 중"으로 정직하게 바뀌는 타이밍은 안 늦춰짐(스테일 결과를 최신인 것처럼 보여주지
+  않음). 로컬에서 연속 수정으로 미리보기는 매번 즉시 반영(깜빡임 없음)되고 접근성 재검사는
+  멈춘 뒤에만 확정되는 것 확인.
+- 다음은 #55(data-loc 주입과 위반 → 코드 줄 이동) — axe 결과의 `nodes[].target`(CSS 셀렉터)을
+  실제 코드 줄 번호로 매핑해서 위반 카드 클릭 시 에디터가 해당 줄로 스크롤되게 하는 단계.
+  STAGE 8(AI 자동 수정, `/api/fix` 등)도 아직 전부 OPEN. `NEXT_PUBLIC_SUPABASE_URL`/
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건 이제 안전하지만(위 "보안 규칙" 참고)
+  STAGE 10(배포 단계)까지 미루기로 사용자와 다시 확인함 — 그 전까지 RAG 관련 PR들의 Vercel
+  프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제
+  Supabase로 함.

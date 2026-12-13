@@ -1,6 +1,20 @@
 import { tailwindExtend } from '@/sample-guide/tokens'
 import { SANDBOX_COMPONENT_FILES } from './sandbox-components'
 
+// Sandpack은 코드가 바뀔 때마다 항상 iframe을 완전히 새로 마운트하지는 않는다 — 변경
+// 폭이 작으면 바뀐 모듈(GeneratedComponent)만 Fast-Refresh 식으로 갈아끼우고 App은
+// 그대로 유지한다. 이 해시는 preview.tsx가 SandpackProvider의 key로 사용해서 코드가
+// 바뀔 때마다 React가 SandpackProvider 전체를 확실히 언마운트·재마운트하게 만드는 데
+// 쓴다 — Sandpack 내부 Fast-Refresh/에러-복구 동작에 기대지 않고 React의 key 시맨틱
+// (키가 바뀌면 무조건 새로 마운트)으로 강제한다.
+export function hashCode(value: string): string {
+  let hash = 0
+  for (let i = 0; i < value.length; i++) {
+    hash = (hash * 31 + value.charCodeAt(i)) | 0
+  }
+  return hash.toString(36)
+}
+
 export function buildSandboxFiles(code: string): Record<string, string> {
   return {
     ...SANDBOX_COMPONENT_FILES,

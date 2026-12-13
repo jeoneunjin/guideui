@@ -1,14 +1,19 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
-import { SandpackProvider, SandpackPreview, useSandpack, useSandpackShell } from '@codesandbox/sandpack-react'
+import { useEffect, useMemo, useState } from 'react'
+import { SandpackProvider, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
-import { buildSandboxFiles, buildSandboxOptions } from './sandbox-files'
+import { buildSandboxFiles, buildSandboxOptions, hashCode } from './sandbox-files'
 import { useWorkspaceStore } from './workspace-store'
+import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
+import type { A11yCheckResult } from './a11y-message'
 
-function PreviewContent() {
+// 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
+// 반영 디바운스보다 더 길게 잡아서, 타이핑 중 짧은 멈춤마다 매번 리마운트되는 걸 줄인다.
+const REMOUNT_DEBOUNCE_MS = 1200
+
+function PreviewContent({ onRetry }: { onRetry: () => void }) {
   const { sandpack } = useSandpack()
-  const { restart } = useSandpackShell()
   const error = sandpack.error
 
   if (error) {
@@ -25,7 +30,11 @@ function PreviewContent() {
             {error.line ? `:${error.line}` : ''}
           </p>
         )}
-        <Button variant="secondary" size="sm" className="mt-2 w-fit" onClick={() => restart()}>
+        {/* useSandpackShell().restart()는 Node 프로세스 재시작용 API라 이 정적 번들러
+            템플릿에서는 에러 상태를 못 풀어주는 경우가 있다(한 번 파싱 에러가 난 모듈을
+            Fast-Refresh로 복구 못 하는 Sandpack 내부 동작). 부모의 key 리마운트를 그대로
+            재사용해서 확실하게 복구한다. */}
+        <Button variant="secondary" size="sm" className="mt-2 w-fit" onClick={onRetry}>
           다시 시도하기
         </Button>
       </div>
@@ -35,14 +44,109 @@ function PreviewContent() {
   return <SandpackPreview showOpenInCodeSandbox={false} showSandpackErrorOverlay={false} style={{ height: '100%' }} />
 }
 
-export function Preview({fixed,streaming}:{fixed:boolean;streaming:boolean}) {
+function ViolationCard({ violation }: { violation: A11yCheckResult }) {
+  return (
+    <div className="border border-line bg-surface p-3 text-sm">
+      <span className="mr-2 rounded-full border border-line px-2 py-1 text-xs text-danger-700">
+        {getA11yImpactLabel(violation.impact)}
+      </span>
+      {violation.help}
+    </div>
+  )
+}
+
+export function Preview({ streaming }: { streaming: boolean }) {
   const code = useWorkspaceStore((s) => s.previewCode)
+  const a11yViolations = useWorkspaceStore((s) => s.a11yViolations)
+  const a11yIncomplete = useWorkspaceStore((s) => s.a11yIncomplete)
+  const a11yError = useWorkspaceStore((s) => s.a11yError)
   const resetA11yResult = useWorkspaceStore((s) => s.resetA11yResult)
+  const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
   // 코드가 바뀌면 이전 결과를 지운다 — 안 그러면 새 코드가 화면에 뜬 뒤에도 이전
-  // 코드를 검사한 결과가 "지금 코드의 결과"인 것처럼 잠깐 남아있게 된다.
+  // 코드를 검사한 결과가 "지금 코드의 결과"인 것처럼 잠깐 남아있게 된다. files는 바로
+  // 위에서 code에 즉시 반응하므로 미리보기 자체는 타이핑할 때마다 Fast-Refresh로 부드럽게
+  // 갱신된다 — "검사 중"으로 바뀌는 시점도 그와 맞춰 즉시, 정직하게 표시한다.
   useEffect(() => {
     resetA11yResult()
   }, [code, resetA11yResult])
-  return <section aria-label="미리보기" className="h-full min-w-0 overflow-y-auto bg-surface p-4"><h2 className="mb-3 text-base font-bold">미리보기</h2><div className="border border-line bg-surface p-4">{streaming?<p className="text-sm text-fg-secondary">코드 생성이 끝나면 미리보기가 표시돼요</p>:<SandpackProvider template="react-ts" files={files} options={options} style={{height:440}}><PreviewContent /></SandpackProvider>}</div><div className="mt-6 flex flex-col gap-3"><h2 className="text-base font-bold">접근성 검사</h2><p aria-live="polite" className="text-sm">접근성 점수 {fixed?'100':'92'}점 · 위반 {fixed?'0':'1'}건 · 확인 필요 1건</p>{!fixed&&<><div className="border border-line bg-surface p-3 text-sm"><span className="mr-2 rounded-full border border-line px-2 py-1 text-xs text-danger-700">심각</span>제목 단계를 건너뛰었어요 (h1 없이 h3 사용)<button type="button" className="ml-2 text-fg-brand underline">4번째 줄 보기</button></div><div className="border border-line bg-surface p-3 text-sm"><span className="mr-2 rounded-full border border-line px-2 py-1 text-xs text-warning-700">확인 필요</span>입력 필드 설명이 충분한지 확인해 주세요</div><Button className="bg-brand-600 text-fg-inverse hover:bg-brand-600">수정하기</Button><Button variant="ghost">다시 검사하기</Button></>}{fixed&&<div className="border border-line bg-surface p-3 text-sm">92점 → 100점 · 위반 1건 → 0건 · 해결: heading-order</div>}</div></section> }
+
+  // SandpackProvider를 완전히 새로 마운트시키는 key(접근성 재검사·컴파일 에러 복구가
+  // 걸려있음)는 code 변경에 바로 반응하지 않고 따로 디바운스한다 — 그렇게 안 하면 타이핑
+  // 중 멈출 때마다(단어 사이 등) 매번 번들러가 처음부터 다시 돌면서 미리보기가 깜빡이고,
+  // "아직 수정 중"인 코드까지 매번 재확정하게 된다. 미리보기 자체(files)는 위에서 이미
+  // 즉시 갱신되니, 결과 확정만 타이핑이 잠깐 멈춘 뒤로 미뤄도 손해가 없다.
+  const [debouncedCode, setDebouncedCode] = useState(code)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCode(code), REMOUNT_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [code])
+  const codeKey = useMemo(() => hashCode(debouncedCode), [debouncedCode])
+
+  function handleRecheck() {
+    resetA11yResult()
+    // codeKey가 안 바뀌어도(코드는 그대로인데 수동으로 재검사하고 싶은 경우) 강제로
+    // 리마운트되도록 별도 카운터를 같이 key에 섞는다.
+    setRecheckKey((k) => k + 1)
+  }
+
+  function renderA11yPanel() {
+    if (streaming) {
+      return <p className="text-sm text-fg-secondary">코드 생성이 끝나면 검사 결과가 표시돼요</p>
+    }
+    if (a11yError) {
+      return (
+        <>
+          <p role="alert" className="text-sm text-danger-700">검사를 완료하지 못했어요: {a11yError}</p>
+          <Button variant="ghost" onClick={handleRecheck}>다시 검사하기</Button>
+        </>
+      )
+    }
+    if (a11yViolations === null) {
+      return <p aria-live="polite" className="text-sm text-fg-secondary">접근성 검사 중이에요...</p>
+    }
+    const incompleteCount = a11yIncomplete?.length ?? 0
+    const score = calculateA11yScore(a11yViolations)
+    const sortedViolations = sortByA11ySeverity(a11yViolations)
+    return (
+      <>
+        <p aria-live="polite" className="text-sm">
+          접근성 점수 {score}점 · 위반 {a11yViolations.length}건
+          {incompleteCount > 0 && <span className="text-warning-700"> · 확인 필요 {incompleteCount}건</span>}
+        </p>
+        {sortedViolations.length === 0 ? (
+          <p className="text-sm text-fg-secondary">위반이 없어요.</p>
+        ) : (
+          sortedViolations.map((v, i) => <ViolationCard key={`${v.id}-${i}`} violation={v} />)
+        )}
+        <Button variant="ghost" className="w-fit" onClick={handleRecheck}>다시 검사하기</Button>
+      </>
+    )
+  }
+
+  return (
+    <section aria-label="미리보기" className="h-full min-w-0 overflow-y-auto bg-surface p-4">
+      <h2 className="mb-3 text-base font-bold">미리보기</h2>
+      <div className="border border-line bg-surface p-4">
+        {streaming ? (
+          <p className="text-sm text-fg-secondary">코드 생성이 끝나면 미리보기가 표시돼요</p>
+        ) : (
+          <SandpackProvider
+            key={`${codeKey}:${recheckKey}`}
+            template="react-ts"
+            files={files}
+            options={options}
+            style={{ height: 440 }}
+          >
+            <PreviewContent onRetry={handleRecheck} />
+          </SandpackProvider>
+        )}
+      </div>
+      <div className="mt-6 flex flex-col gap-3">
+        <h2 className="text-base font-bold">접근성 검사</h2>
+        {renderA11yPanel()}
+      </div>
+    </section>
+  )
+}
