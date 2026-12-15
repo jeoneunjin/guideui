@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SandpackProvider, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
@@ -82,6 +82,24 @@ function A11yResultCard({
   )
 }
 
+type FixComparison = {
+  scoreBefore: number
+  scoreAfter: number
+  violationsBefore: number
+  violationsAfter: number
+  resolvedRuleIds: string[]
+}
+
+function FixComparisonCard({ comparison }: { comparison: FixComparison }) {
+  return (
+    <div className="border border-line bg-surface p-3 text-sm">
+      {comparison.scoreBefore}점 → {comparison.scoreAfter}점 · 위반 {comparison.violationsBefore}건 →{' '}
+      {comparison.violationsAfter}건
+      {comparison.resolvedRuleIds.length > 0 && <> · 해결: {comparison.resolvedRuleIds.join(', ')}</>}
+    </div>
+  )
+}
+
 export function Preview({ streaming }: { streaming: boolean }) {
   const code = useWorkspaceStore((s) => s.previewCode)
   const a11yViolations = useWorkspaceStore((s) => s.a11yViolations)
@@ -97,6 +115,17 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const saveVersion = useSaveVersion()
   const queryClient = useQueryClient()
   const [fixError, setFixError] = useState<string | null>(null)
+  const [fixComparison, setFixComparison] = useState<FixComparison | null>(null)
+  // "전" 수치는 /api/fix 호출 직전에 알 수 있지만 "후" 수치는 setCode 이후 #54/#55의
+  // 디바운스+리마운트+axe 재실행을 거쳐 비동기로 나중에 도착한다 — 그 사이를 ref에 담아둔다.
+  const pendingFixRef = useRef<{
+    scoreBefore: number
+    violationsBefore: number
+    beforeRuleIds: string[]
+    code: string
+  } | null>(null)
+  // 다음 code 변경이 수정(setCode) 때문인지, 채팅 재생성·수동 편집 때문인지 구분하는 플래그.
+  const isFixUpdateRef = useRef(false)
   const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
@@ -106,7 +135,45 @@ export function Preview({ streaming }: { streaming: boolean }) {
   // 갱신된다 — "검사 중"으로 바뀌는 시점도 그와 맞춰 즉시, 정직하게 표시한다.
   useEffect(() => {
     resetA11yResult()
+    // 수정이 아닌 다른 경로로 코드가 바뀌면 보여주던 전후 비교 카드는 더 이상 유효하지 않다.
+    if (!isFixUpdateRef.current) setFixComparison(null)
+    isFixUpdateRef.current = false
   }, [code, resetA11yResult])
+
+  // a11yViolations/a11yError가 다시 채워지는 순간(= 수정 후 자동 재검사 완료)을 감지해서
+  // 전후 비교를 완성하고 버전을 저장한다. 재검사 자체가 실패(a11yError)해도 "수정하고
+  // 있어요" 상태에 영원히 멈추지 않도록 그 경우도 finishFix로 풀어준다.
+  useEffect(() => {
+    const pending = pendingFixRef.current
+    if (!pending) return
+    if (a11yViolations === null && a11yError === null) return // 아직 검사 중
+    pendingFixRef.current = null
+    if (a11yViolations !== null) {
+      const afterIds = new Set(a11yViolations.map((v) => v.id))
+      const scoreAfter = calculateA11yScore(a11yViolations)
+      setFixComparison({
+        scoreBefore: pending.scoreBefore,
+        scoreAfter,
+        violationsBefore: pending.violationsBefore,
+        violationsAfter: a11yViolations.length,
+        resolvedRuleIds: pending.beforeRuleIds.filter((id) => !afterIds.has(id)),
+      })
+      ;(async () => {
+        const sessionId = await ensureSessionId()
+        if (!sessionId) return
+        await saveVersion.mutateAsync({
+          sessionId,
+          version: incrementVersion(),
+          code: pending.code,
+          kind: 'fix',
+          sourceMessageId: null,
+          a11yScore: scoreAfter,
+        })
+        queryClient.invalidateQueries({ queryKey: versionListQueryKey(sessionId) })
+      })()
+    }
+    dispatch('finishFix')
+  }, [a11yViolations, a11yError])
 
   // SandpackProvider를 완전히 새로 마운트시키는 key(접근성 재검사·컴파일 에러 복구가
   // 걸려있음)는 code 변경에 바로 반응하지 않고 따로 디바운스한다 — 그렇게 안 하면 타이핑
@@ -144,21 +211,17 @@ export function Preview({ streaming }: { streaming: boolean }) {
         return
       }
       const { code: fixedCode } = await res.json()
-      // setCode가 editorCode/previewCode를 같이 갱신하면서 #54/#55의 리마운트+재검사
-      // 파이프라인이 알아서 다시 돈다 — 여기서 따로 재검사를 트리거할 필요가 없다.
-      setCode(fixedCode)
-      const sessionId = await ensureSessionId()
-      if (sessionId) {
-        await saveVersion.mutateAsync({
-          sessionId,
-          version: incrementVersion(),
-          code: fixedCode,
-          kind: 'fix',
-          sourceMessageId: null,
-        })
-        queryClient.invalidateQueries({ queryKey: versionListQueryKey(sessionId) })
+      pendingFixRef.current = {
+        scoreBefore: calculateA11yScore(a11yViolations),
+        violationsBefore: a11yViolations.length,
+        beforeRuleIds: [...new Set(a11yViolations.map((v) => v.id))],
+        code: fixedCode,
       }
-      dispatch('finishFix')
+      // setCode가 editorCode/previewCode를 같이 갱신하면서 #54/#55의 리마운트+재검사
+      // 파이프라인이 알아서 다시 돈다 — 그 결과(위 pendingFixRef를 보는 이펙트)가
+      // 전후 비교 완성·버전 저장·finishFix를 전부 처리한다.
+      isFixUpdateRef.current = true
+      setCode(fixedCode)
     } catch {
       setFixError('수정 요청을 보내지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.')
       dispatch('failFix')
@@ -186,6 +249,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
     const sortedIncomplete = a11yIncomplete ? sortByA11ySeverity(a11yIncomplete) : []
     return (
       <>
+        {fixComparison && <FixComparisonCard comparison={fixComparison} />}
         <p aria-live="polite" className="text-sm">
           접근성 점수 {score}점 · 위반 {a11yViolations.length}건
           {incompleteCount > 0 && <span className="text-warning-700"> · 확인 필요 {incompleteCount}건</span>}

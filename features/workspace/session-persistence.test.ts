@@ -134,7 +134,24 @@ describe('session-persistence', () => {
         code: 'export default function X() {}',
         kind: 'generate',
         source_message_id: 'message-1',
+        a11y_score: null,
       })
+    })
+
+    it('a11yScore를 넘기면 a11y_score에 그대로 들어간다', async () => {
+      const { supabase, insert } = makeSupabase({ user: { id: 'user-1' }, insertResult: {} })
+      mockCreateClient.mockReturnValue(supabase as never)
+
+      await saveVersion({
+        sessionId: 'session-1',
+        version: 2,
+        code: 'export default function X() {}',
+        kind: 'fix',
+        sourceMessageId: null,
+        a11yScore: 100,
+      })
+
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ a11y_score: 100 }))
     })
 
     it('insert가 에러를 반환하면 throw한다', async () => {
