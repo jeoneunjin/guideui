@@ -60,15 +60,26 @@ function A11yResultCard({
   badgeTone,
   badgeLabel,
   onJumpToLine,
+  selectable,
 }: {
   result: A11yCheckResult
   badgeTone: 'danger' | 'warning'
   badgeLabel: string
   onJumpToLine: (line: number) => void
+  selectable?: { checked: boolean; onToggle: () => void }
 }) {
   const line = extractLineFromA11yResult(result)
   return (
     <div className="border border-line bg-surface p-3 text-sm">
+      {selectable && (
+        <input
+          type="checkbox"
+          className="mr-2 align-middle"
+          checked={selectable.checked}
+          onChange={selectable.onToggle}
+          aria-label={`${badgeLabel} — ${result.help} 수정 대상에 포함`}
+        />
+      )}
       <span
         className={cn(
           'mr-2 rounded-full border border-line px-2 py-1 text-xs',
@@ -122,6 +133,9 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const [fixError, setFixError] = useState<string | null>(null)
   const [fixComparison, setFixComparison] = useState<FixComparison | null>(null)
   const [fixAttempts, setFixAttempts] = useState(0)
+  // sortedViolations 배열의 인덱스 기준 — axe 위반엔 인스턴스 단위 안정적 ID가 없어서
+  // 같은 검사 결과 스냅샷 안에서만 유효한 인덱스로 선택 상태를 추적한다.
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set())
   // "전" 수치는 /api/fix 호출 직전에 알 수 있지만 "후" 수치는 setCode 이후 #54/#55의
   // 디바운스+리마운트+axe 재실행을 거쳐 비동기로 나중에 도착한다 — 그 사이를 ref에 담아둔다.
   const pendingFixRef = useRef<{
@@ -185,6 +199,14 @@ export function Preview({ streaming }: { streaming: boolean }) {
     dispatch('finishFix')
   }, [a11yViolations, a11yError])
 
+  // 새 검사 결과(재검사·수정·재생성 등)가 도착할 때마다 선택을 "전체 선택"으로 리셋한다
+  // — 이전 스냅샷의 인덱스를 재사용하면 완전히 다른 위반을 가리킬 수 있고, 기본값을
+  // 전체 선택으로 두면 지금까지의 "항상 전체를 고친다" 동작과도 그대로 호환된다.
+  useEffect(() => {
+    if (!a11yViolations) return
+    setSelectedIndices(new Set(a11yViolations.map((_, i) => i)))
+  }, [a11yViolations])
+
   // SandpackProvider를 완전히 새로 마운트시키는 key(접근성 재검사·컴파일 에러 복구가
   // 걸려있음)는 code 변경에 바로 반응하지 않고 따로 디바운스한다 — 그렇게 안 하면 타이핑
   // 중 멈출 때마다(단어 사이 등) 매번 번들러가 처음부터 다시 돌면서 미리보기가 깜빡이고,
@@ -197,6 +219,15 @@ export function Preview({ streaming }: { streaming: boolean }) {
   }, [code])
   const codeKey = useMemo(() => hashCode(debouncedCode), [debouncedCode])
 
+  function toggleSelected(index: number) {
+    setSelectedIndices((prev) => {
+      const next = new Set(prev)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }
+
   function handleRecheck() {
     resetA11yResult()
     // codeKey가 안 바뀌어도(코드는 그대로인데 수동으로 재검사하고 싶은 경우) 강제로
@@ -206,6 +237,9 @@ export function Preview({ streaming }: { streaming: boolean }) {
 
   async function handleFix() {
     if (!a11yViolations || a11yViolations.length === 0) return
+    // renderA11yPanel()과 같은 순서로 정렬해야 selectedIndices의 인덱스가 맞는다.
+    const selectedViolations = sortByA11ySeverity(a11yViolations).filter((_, i) => selectedIndices.has(i))
+    if (selectedViolations.length === 0) return
     setFixError(null)
     dispatch('startFix')
     // 성공/실패와 무관하게 "한 번 시도했다"는 사실 자체를 센다 — 실패도 똑같이 "효과
@@ -215,7 +249,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
       const res = await fetch('/api/fix', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, violations: a11yViolations }),
+        body: JSON.stringify({ code, violations: selectedViolations }),
       })
       if (!res.ok) {
         const data = await res.json()
@@ -271,7 +305,14 @@ export function Preview({ streaming }: { streaming: boolean }) {
           <p className="text-sm text-fg-secondary">위반이 없어요.</p>
         ) : (
           sortedViolations.map((v, i) => (
-            <A11yResultCard key={`${v.id}-${i}`} result={v} badgeTone="danger" badgeLabel={getA11yImpactLabel(v.impact)} onJumpToLine={requestLineJump} />
+            <A11yResultCard
+              key={`${v.id}-${i}`}
+              result={v}
+              badgeTone="danger"
+              badgeLabel={getA11yImpactLabel(v.impact)}
+              onJumpToLine={requestLineJump}
+              selectable={{ checked: selectedIndices.has(i), onToggle: () => toggleSelected(i) }}
+            />
           ))
         )}
         {sortedIncomplete.length > 0 && (
@@ -286,7 +327,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           {sortedViolations.length > 0 &&
             (fixAttempts < MAX_FIX_ATTEMPTS ? (
-              <Button disabled={status === 'fixing'} onClick={handleFix}>
+              <Button disabled={status === 'fixing' || selectedIndices.size === 0} onClick={handleFix}>
                 {status === 'fixing' ? '수정하고 있어요...' : '수정하기'}
               </Button>
             ) : (
