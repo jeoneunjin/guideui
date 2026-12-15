@@ -29,4 +29,20 @@ describe('nextWorkspaceStatus', () => {
     expect(nextWorkspaceStatus('streaming', 'start')).toBe('streaming')
     expect(nextWorkspaceStatus('done', 'abort')).toBe('done')
   })
+
+  it('idle·done·error·aborted에서 startFix 이벤트면 fixing으로 전환된다', () => {
+    expect(nextWorkspaceStatus('idle', 'startFix')).toBe('fixing')
+    expect(nextWorkspaceStatus('done', 'startFix')).toBe('fixing')
+    expect(nextWorkspaceStatus('error', 'startFix')).toBe('fixing')
+    expect(nextWorkspaceStatus('aborted', 'startFix')).toBe('fixing')
+  })
+
+  it('fixing에서 finishFix 이벤트면 done으로, failFix 이벤트면 error로 전환된다', () => {
+    expect(nextWorkspaceStatus('fixing', 'finishFix')).toBe('done')
+    expect(nextWorkspaceStatus('fixing', 'failFix')).toBe('error')
+  })
+
+  it('fixing에서도 start 이벤트면 streaming으로 전환된다(새 생성 요청이 수정을 덮어씀)', () => {
+    expect(nextWorkspaceStatus('fixing', 'start')).toBe('streaming')
+  })
 })

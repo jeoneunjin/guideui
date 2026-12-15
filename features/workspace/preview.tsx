@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { SandpackProvider, SandpackPreview, useSandpack } from '@codesandbox/sandpack-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -8,6 +9,9 @@ import { buildSandboxFiles, buildSandboxOptions, hashCode } from './sandbox-file
 import { useWorkspaceStore } from './workspace-store'
 import { calculateA11yScore, getA11yImpactLabel, sortByA11ySeverity } from './a11y-score'
 import { extractLineFromA11yResult } from './inject-data-loc'
+import { useEnsureSession } from './use-ensure-session'
+import { useSaveVersion } from './use-session-mutations'
+import { versionListQueryKey } from './use-version-list'
 import type { A11yCheckResult } from './a11y-message'
 
 // 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
@@ -85,6 +89,14 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const a11yError = useWorkspaceStore((s) => s.a11yError)
   const resetA11yResult = useWorkspaceStore((s) => s.resetA11yResult)
   const requestLineJump = useWorkspaceStore((s) => s.requestLineJump)
+  const setCode = useWorkspaceStore((s) => s.setCode)
+  const incrementVersion = useWorkspaceStore((s) => s.incrementVersion)
+  const status = useWorkspaceStore((s) => s.status)
+  const dispatch = useWorkspaceStore((s) => s.dispatch)
+  const { ensureSessionId } = useEnsureSession()
+  const saveVersion = useSaveVersion()
+  const queryClient = useQueryClient()
+  const [fixError, setFixError] = useState<string | null>(null)
   const [recheckKey, setRecheckKey] = useState(0)
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
@@ -113,6 +125,44 @@ export function Preview({ streaming }: { streaming: boolean }) {
     // codeKey가 안 바뀌어도(코드는 그대로인데 수동으로 재검사하고 싶은 경우) 강제로
     // 리마운트되도록 별도 카운터를 같이 key에 섞는다.
     setRecheckKey((k) => k + 1)
+  }
+
+  async function handleFix() {
+    if (!a11yViolations || a11yViolations.length === 0) return
+    setFixError(null)
+    dispatch('startFix')
+    try {
+      const res = await fetch('/api/fix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, violations: a11yViolations }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        setFixError(typeof data.error === 'string' ? data.error : '수정을 완료하지 못했어요.')
+        dispatch('failFix')
+        return
+      }
+      const { code: fixedCode } = await res.json()
+      // setCode가 editorCode/previewCode를 같이 갱신하면서 #54/#55의 리마운트+재검사
+      // 파이프라인이 알아서 다시 돈다 — 여기서 따로 재검사를 트리거할 필요가 없다.
+      setCode(fixedCode)
+      const sessionId = await ensureSessionId()
+      if (sessionId) {
+        await saveVersion.mutateAsync({
+          sessionId,
+          version: incrementVersion(),
+          code: fixedCode,
+          kind: 'fix',
+          sourceMessageId: null,
+        })
+        queryClient.invalidateQueries({ queryKey: versionListQueryKey(sessionId) })
+      }
+      dispatch('finishFix')
+    } catch {
+      setFixError('수정 요청을 보내지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.')
+      dispatch('failFix')
+    }
   }
 
   function renderA11yPanel() {
@@ -155,7 +205,17 @@ export function Preview({ streaming }: { streaming: boolean }) {
             ))}
           </>
         )}
-        <Button variant="ghost" className="w-fit" onClick={handleRecheck}>다시 검사하기</Button>
+        {fixError && <p role="alert" className="text-sm text-danger-700">{fixError}</p>}
+        <div className="flex flex-wrap gap-2">
+          {sortedViolations.length > 0 && (
+            <Button disabled={status === 'fixing'} onClick={handleFix}>
+              {status === 'fixing' ? '수정하고 있어요...' : '수정하기'}
+            </Button>
+          )}
+          <Button variant="ghost" className="w-fit" disabled={status === 'fixing'} onClick={handleRecheck}>
+            다시 검사하기
+          </Button>
+        </div>
       </>
     )
   }
