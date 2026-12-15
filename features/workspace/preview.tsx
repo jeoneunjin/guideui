@@ -18,6 +18,11 @@ import type { A11yCheckResult } from './a11y-message'
 // 반영 디바운스보다 더 길게 잡아서, 타이핑 중 짧은 멈춤마다 매번 리마운트되는 걸 줄인다.
 const REMOUNT_DEBOUNCE_MS = 1200
 
+// 같은 위반 세트를 AI가 반복해도 못 고치는 경우(레이아웃 구조 변경이 필요하거나 디자인
+// 의도가 모호한 위반 등), 사용자가 "수정하기"를 무한히 눌러보게 두지 않고 일정 횟수
+// 뒤엔 직접 확인하도록 안내한다.
+const MAX_FIX_ATTEMPTS = 2
+
 function PreviewContent({ onRetry }: { onRetry: () => void }) {
   const { sandpack } = useSandpack()
   const error = sandpack.error
@@ -116,6 +121,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const queryClient = useQueryClient()
   const [fixError, setFixError] = useState<string | null>(null)
   const [fixComparison, setFixComparison] = useState<FixComparison | null>(null)
+  const [fixAttempts, setFixAttempts] = useState(0)
   // "전" 수치는 /api/fix 호출 직전에 알 수 있지만 "후" 수치는 setCode 이후 #54/#55의
   // 디바운스+리마운트+axe 재실행을 거쳐 비동기로 나중에 도착한다 — 그 사이를 ref에 담아둔다.
   const pendingFixRef = useRef<{
@@ -135,8 +141,12 @@ export function Preview({ streaming }: { streaming: boolean }) {
   // 갱신된다 — "검사 중"으로 바뀌는 시점도 그와 맞춰 즉시, 정직하게 표시한다.
   useEffect(() => {
     resetA11yResult()
-    // 수정이 아닌 다른 경로로 코드가 바뀌면 보여주던 전후 비교 카드는 더 이상 유효하지 않다.
-    if (!isFixUpdateRef.current) setFixComparison(null)
+    // 수정이 아닌 다른 경로로 코드가 바뀌면(채팅 재생성·수동 편집) 보여주던 전후 비교
+    // 카드는 더 이상 유효하지 않고, 수정 반복 횟수도 "새로운 문제"로 다시 줘야 한다.
+    if (!isFixUpdateRef.current) {
+      setFixComparison(null)
+      setFixAttempts(0)
+    }
     isFixUpdateRef.current = false
   }, [code, resetA11yResult])
 
@@ -198,6 +208,9 @@ export function Preview({ streaming }: { streaming: boolean }) {
     if (!a11yViolations || a11yViolations.length === 0) return
     setFixError(null)
     dispatch('startFix')
+    // 성공/실패와 무관하게 "한 번 시도했다"는 사실 자체를 센다 — 실패도 똑같이 "효과
+    // 없었던 시도"라 봐주면 네트워크 문제로 무한 재시도가 가능해지는 구멍이 생긴다.
+    setFixAttempts((n) => n + 1)
     try {
       const res = await fetch('/api/fix', {
         method: 'POST',
@@ -270,12 +283,17 @@ export function Preview({ streaming }: { streaming: boolean }) {
           </>
         )}
         {fixError && <p role="alert" className="text-sm text-danger-700">{fixError}</p>}
-        <div className="flex flex-wrap gap-2">
-          {sortedViolations.length > 0 && (
-            <Button disabled={status === 'fixing'} onClick={handleFix}>
-              {status === 'fixing' ? '수정하고 있어요...' : '수정하기'}
-            </Button>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          {sortedViolations.length > 0 &&
+            (fixAttempts < MAX_FIX_ATTEMPTS ? (
+              <Button disabled={status === 'fixing'} onClick={handleFix}>
+                {status === 'fixing' ? '수정하고 있어요...' : '수정하기'}
+              </Button>
+            ) : (
+              <p className="text-sm text-fg-secondary">
+                자동 수정으로 모두 해결하지 못했어요. 남은 위반은 직접 확인해 주세요.
+              </p>
+            ))}
           <Button variant="ghost" className="w-fit" disabled={status === 'fixing'} onClick={handleRecheck}>
             다시 검사하기
           </Button>
