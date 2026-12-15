@@ -40,6 +40,7 @@ export async function saveVersion(input: {
   code: string
   kind: 'generate' | 'fix' | 'manual'
   sourceMessageId: string | null
+  a11yScore?: number | null
 }): Promise<void> {
   const supabase = createSupabaseBrowserClient()
   if (!supabase) return
@@ -50,6 +51,7 @@ export async function saveVersion(input: {
     code: input.code,
     kind: input.kind,
     source_message_id: input.sourceMessageId,
+    a11y_score: input.a11yScore ?? null,
   })
   if (error) throw error
 }
