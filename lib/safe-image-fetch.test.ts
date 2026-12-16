@@ -11,11 +11,13 @@ function imageResponse({
   contentType = 'image/png',
   contentLength,
   ok = true,
+  status = 200,
 }: {
   body?: Uint8Array
   contentType?: string | null
   contentLength?: string
   ok?: boolean
+  status?: number
 }) {
   const bytes = body ?? new Uint8Array([1, 2, 3])
   const headers = new Map<string, string>()
@@ -23,6 +25,7 @@ function imageResponse({
   if (contentLength) headers.set('content-length', contentLength)
   return {
     ok,
+    status,
     headers: { get: (k: string) => headers.get(k) ?? null },
     body: {
       getReader: () => {
@@ -38,6 +41,12 @@ function imageResponse({
       },
     },
   }
+}
+
+function redirectResponse(location: string | null, status = 302) {
+  const headers = new Map<string, string>()
+  if (location) headers.set('location', location)
+  return { ok: false, status, headers: { get: (k: string) => headers.get(k) ?? null }, body: null }
 }
 
 describe('isPrivateOrReservedIp', () => {
@@ -126,14 +135,52 @@ describe('fetchImageSafely', () => {
     expect(result).toEqual({ data: bytes, mediaType: 'image/jpeg' })
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ redirect: 'error' }),
+      expect.objectContaining({ redirect: 'manual' }),
     )
   })
 
-  it('fetch가 예외를 던지면(리다이렉트 에러 포함) 거부한다', async () => {
+  it('fetch가 예외를 던지면 거부한다', async () => {
     mockLookup.mockResolvedValue([{ address: '8.8.8.8', family: 4 }] as never)
-    vi.mocked(fetch).mockRejectedValue(new Error('redirect'))
+    vi.mocked(fetch).mockRejectedValue(new Error('network error'))
 
     expect(await fetchImageSafely('https://example.com/x.png')).toBeNull()
+  })
+
+  it('안전한 리다이렉트는 목적지를 다시 검사한 뒤 따라가서 이미지를 가져온다', async () => {
+    mockLookup.mockResolvedValue([{ address: '8.8.8.8', family: 4 }] as never)
+    const bytes = new Uint8Array([7, 7, 7])
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(redirectResponse('https://cdn.example.com/real.jpg') as never)
+      .mockResolvedValueOnce(imageResponse({ body: bytes, contentType: 'image/jpeg' }) as never)
+
+    const result = await fetchImageSafely('https://example.com/placeholder')
+
+    expect(result).toEqual({ data: bytes, mediaType: 'image/jpeg' })
+    expect(mockLookup).toHaveBeenCalledWith('example.com', { all: true })
+    expect(mockLookup).toHaveBeenCalledWith('cdn.example.com', { all: true })
+  })
+
+  it('리다이렉트 목적지가 사설 IP면 따라가지 않고 거부한다', async () => {
+    mockLookup
+      .mockResolvedValueOnce([{ address: '8.8.8.8', family: 4 }] as never)
+      .mockResolvedValueOnce([{ address: '169.254.169.254', family: 4 }] as never)
+    vi.mocked(fetch).mockResolvedValueOnce(redirectResponse('https://internal.example.com/x.png') as never)
+
+    expect(await fetchImageSafely('https://example.com/placeholder')).toBeNull()
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
+  })
+
+  it('리다이렉트 응답에 location이 없으면 거부한다', async () => {
+    mockLookup.mockResolvedValue([{ address: '8.8.8.8', family: 4 }] as never)
+    vi.mocked(fetch).mockResolvedValueOnce(redirectResponse(null) as never)
+
+    expect(await fetchImageSafely('https://example.com/placeholder')).toBeNull()
+  })
+
+  it('리다이렉트 홉 수가 상한을 넘으면 거부한다', async () => {
+    mockLookup.mockResolvedValue([{ address: '8.8.8.8', family: 4 }] as never)
+    vi.mocked(fetch).mockResolvedValue(redirectResponse('https://example.com/next') as never)
+
+    expect(await fetchImageSafely('https://example.com/start')).toBeNull()
   })
 })
