@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFixSystemPrompt, formatViolations, type FixViolationInput } from './fix-prompt'
+import { buildFixSystemPrompt, extractImageSrcCandidates, formatViolations, type FixViolationInput } from './fix-prompt'
 
 function makeViolation(overrides: Partial<FixViolationInput> = {}): FixViolationInput {
   return {
@@ -34,6 +34,62 @@ describe('formatViolations', () => {
     const text = formatViolations([makeViolation(), makeViolation({ id: 'label', help: 'Form elements must have labels' })])
     expect(text).toContain('1. [image-alt]')
     expect(text).toContain('2. [label] Form elements must have labels')
+  })
+
+  it('image-alt는 모든 노드를 "이미지 N"으로 나열한다', () => {
+    const text = formatViolations([
+      makeViolation({
+        nodes: [
+          { html: '<img src="a.png"/>', target: ['img:nth-child(1)'] },
+          { html: '<img src="b.png"/>', target: ['img:nth-child(2)'] },
+        ],
+      }),
+    ])
+    expect(text).toContain('이미지 1: <img src="a.png"/>')
+    expect(text).toContain('이미지 2: <img src="b.png"/>')
+  })
+
+  it('image-alt가 아니면 대표 노드 하나만 보여준다', () => {
+    const text = formatViolations([
+      makeViolation({
+        id: 'label',
+        help: 'Form elements must have labels',
+        nodes: [
+          { html: '<input/>', target: ['input:nth-child(1)'] },
+          { html: '<input/>', target: ['input:nth-child(2)'] },
+        ],
+      }),
+    ])
+    expect(text).not.toContain('이미지')
+    expect(text.match(/element: /g)).toHaveLength(1)
+  })
+})
+
+describe('extractImageSrcCandidates', () => {
+  it('image-alt 위반의 모든 노드에서 src를 추출한다', () => {
+    const candidates = extractImageSrcCandidates(
+      makeViolation({
+        nodes: [
+          { html: '<img src="https://example.com/a.png"/>', target: ['img:nth-child(1)'] },
+          { html: '<img src="https://example.com/b.png"/>', target: ['img:nth-child(2)'] },
+        ],
+      }),
+    )
+    expect(candidates).toEqual([
+      { nodeIndex: 0, src: 'https://example.com/a.png' },
+      { nodeIndex: 1, src: 'https://example.com/b.png' },
+    ])
+  })
+
+  it('image-alt가 아니면 빈 배열을 반환한다', () => {
+    expect(extractImageSrcCandidates(makeViolation({ id: 'label' }))).toEqual([])
+  })
+
+  it('src가 없는 노드는 건너뛴다', () => {
+    const candidates = extractImageSrcCandidates(
+      makeViolation({ nodes: [{ html: '<img/>', target: ['img'] }] }),
+    )
+    expect(candidates).toEqual([])
   })
 })
 

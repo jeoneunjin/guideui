@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
-import { generateText } from 'ai'
+import { generateText, type UserContent } from 'ai'
 import { z } from 'zod'
 import { getGenerationModel } from '@/lib/llm'
-import { buildFixSystemPrompt } from '@/lib/fix-prompt'
+import { buildFixSystemPrompt, extractImageSrcCandidates } from '@/lib/fix-prompt'
+import { fetchImageSafely } from '@/lib/safe-image-fetch'
 import { extractCode } from '@/lib/code/extract-code'
 import { validateImports } from '@/lib/code/validate-imports'
 import { ALLOWED_IMPORT_SOURCES } from '@/lib/code/allowed-imports'
+
+// 지연시간·payload 크기가 무한정 늘어나지 않게 요청당 비전 분석 이미지 개수를 제한한다.
+const MAX_VISION_IMAGES = 3
 
 const ViolationNodeSchema = z.object({
   html: z.string(),
@@ -40,12 +44,36 @@ export async function POST(req: Request) {
   }
 
   const { code, violations } = parsed.data
+
+  // image-alt 위반에서 실제 fetch 가능한 이미지가 있으면 비전 모델이 직접 보고 alt를
+  // 쓰게 한다(#61) — 안전 검증(SSRF 방어)은 fetchImageSafely가 전담, 실패하면 null이라
+  // 기존 텍스트 추론 경로로 조용히 폴백한다.
+  const imageCandidates = violations.flatMap(extractImageSrcCandidates).slice(0, MAX_VISION_IMAGES)
+  const fetchedImages = (
+    await Promise.all(
+      imageCandidates.map(async (candidate) => ({ src: candidate.src, image: await fetchImageSafely(candidate.src) })),
+    )
+  ).filter(
+    (result): result is { src: string; image: { data: Uint8Array; mediaType: string } } => result.image !== null,
+  )
+
+  const initialUserContent: UserContent =
+    fetchedImages.length === 0
+      ? '위 위반을 전부 고쳐주세요.'
+      : [
+          { type: 'text', text: '위 위반을 전부 고쳐주세요. 아래 첨부 이미지를 참고해 alt를 작성하세요.' },
+          ...fetchedImages.flatMap((fetched, index) => [
+            { type: 'text' as const, text: `이미지 ${index + 1}:` },
+            { type: 'file' as const, mediaType: fetched.image.mediaType, data: fetched.image.data },
+          ]),
+        ]
+
   try {
     async function callModel(extra: { role: 'assistant' | 'user'; content: string }[] = []) {
       const result = await generateText({
         model: getGenerationModel(),
         system: buildFixSystemPrompt({ code, violations }),
-        messages: [{ role: 'user', content: '위 위반을 전부 고쳐주세요.' }, ...extra],
+        messages: [{ role: 'user', content: initialUserContent }, ...extra],
         abortSignal: req.signal,
       })
       return result.text

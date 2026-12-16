@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateText } from 'ai'
+import { fetchImageSafely } from '@/lib/safe-image-fetch'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ generateText: vi.fn() }))
+vi.mock('@/lib/safe-image-fetch', () => ({ fetchImageSafely: vi.fn() }))
 
 const mockGenerateText = vi.mocked(generateText)
+const mockFetchImageSafely = vi.mocked(fetchImageSafely)
 
 function mockResponseOnce(text: string) {
   mockGenerateText.mockResolvedValueOnce({ text } as never)
@@ -44,6 +47,8 @@ const VIOLATION = {
 describe('POST /api/fix', () => {
   beforeEach(() => {
     mockGenerateText.mockReset()
+    mockFetchImageSafely.mockReset()
+    mockFetchImageSafely.mockResolvedValue(null)
   })
 
   it('1차 응답이 화이트리스트를 지키면 재생성 없이 코드를 반환한다', async () => {
@@ -94,5 +99,30 @@ describe('POST /api/fix', () => {
   it('요청 본문이 JSON이 아니면 400을 반환한다', async () => {
     const res = await POST(new Request('http://localhost/api/fix', { method: 'POST', body: 'not json' }))
     expect(res.status).toBe(400)
+  })
+
+  it('이미지 fetch가 실패(null)하면 기존처럼 문자열 content만 보낸다', async () => {
+    mockResponseOnce(VALID_CODE)
+
+    await POST(request({ code: 'export default function X() {}', violations: [VIOLATION] }))
+
+    expect(mockFetchImageSafely).toHaveBeenCalledWith('x.png')
+    const firstCall = mockGenerateText.mock.calls[0][0]
+    expect(firstCall.messages?.[0]).toEqual({ role: 'user', content: '위 위반을 전부 고쳐주세요.' })
+  })
+
+  it('이미지 fetch가 성공하면 messages에 file 파트가 포함된다', async () => {
+    const imageData = new Uint8Array([1, 2, 3])
+    mockFetchImageSafely.mockResolvedValue({ data: imageData, mediaType: 'image/png' })
+    mockResponseOnce(VALID_CODE)
+
+    await POST(request({ code: 'export default function X() {}', violations: [VIOLATION] }))
+
+    const firstCall = mockGenerateText.mock.calls[0][0]
+    const content = firstCall.messages?.[0]?.content
+    expect(Array.isArray(content)).toBe(true)
+    expect(content).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: 'file', mediaType: 'image/png', data: imageData })]),
+    )
   })
 })
