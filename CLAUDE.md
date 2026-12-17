@@ -856,9 +856,41 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   반환 확인. 단위 테스트 182개 전부 통과(`safe-image-fetch.test.ts` 신규, 리다이렉트
   추적·차단 케이스 포함).
 - **STAGE 8 · AI 자동 수정 마일스톤 이슈 5개(#57~#61) 전부 완료.** 목표("검사 결과로
-  AI가 고치고 다시 검사해 개선을 증명한다")가 실제로 동작하는 것까지 확인됨. 다음은
-  STAGE 9(평가·성과 측정) — `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를
-  Vercel에 등록하는 건 이제 안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지
-  미루기로 사용자와 다시 확인함 — 그 전까지 RAG·생성 관련 PR들의 Vercel 프리뷰는 빌드·
-  콘솔 에러 확인용 스모크 테스트로만 쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase·
-  Gemini로 함.
+  AI가 고치고 다시 검사해 개선을 증명한다")가 실제로 동작하는 것까지 확인됨.
+
+### STAGE 9 · 평가·성과 측정 (이슈 5개: #62~#66, 진행 중)
+`NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`를 Vercel에 등록하는 건 이제
+안전하지만(위 "보안 규칙" 참고) STAGE 10(배포 단계)까지 미루기로 사용자와 다시 확인함 —
+그 전까지 RAG·생성 관련 PR들의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만
+쓰고, 실동작 검증은 계속 로컬 + 실제 Supabase·Gemini로 함.
+- #62 eval/rules.ts 규칙 채점 함수(pass/fail/na) — `sample-guide/README.md`의 67개 규칙
+  중 자동 채점 가능한 60개(수동 7개 `CLR-04/TYP-02/BTN-09/FRM-08/MDL-07/A11Y-08/A11Y-09`
+  제외: 코드 46+키워드 1+코드·axe 콤보 4+axe 전용 9)를 생성 코드 문자열만 보고 판정하는
+  순수 함수. `@babel/parser`로 1회 파싱해 JSX를 평탄화하는 `collectJsxElements`(새 의존성
+  없음, `lib/code/validate-imports.ts`/`features/workspace/inject-data-loc.ts`와 같은
+  plain object walk 패턴). **컴포넌트 자동 적용 인식**: `sandbox-components.ts` 확인 결과
+  `Button`/`Input`/`Card`/`Badge` 가상 컴포넌트가 가이드 클래스를 자체 적용하고 있어서,
+  해당 컴포넌트를 쓰면 그 몫은 신뢰하고 pass, 네이티브 태그 직접 쓸 때만 리터럴 클래스
+  검사(BTN-02/04/07, FRM-06, CRD-01/02/03/07). axe 전용 9개(`CLR-02/03, TYP-03, BTN-05,
+  CRD-06, A11Y-01/02/03/06`)는 `axeViolationRuleIds`를 선택적으로 받는 인터페이스만
+  만들고 실제 axe 실행은 #64로 미룸(데이터 없으면 na). "코드+axe" 콤보 4개(`FRM-01,
+  NAV-01, MDL-01, A11Y-05`)는 검토 결과 코드만으로 완전 판정 가능해서 axe 없이도 완결
+  구현(axe는 #64의 보조 교차검증용). "어떤 버튼이 '그' 주 액션인지"처럼 정적 코드로
+  100% 가릴 수 없는 규칙(BTN-01/03/06)은 전체 파일 단위 단순 휴리스틱으로 처리하기로
+  사용자와 상의해 결정(정밀도보다 구현 부담을 낮추는 쪽, 내부 측정 도구라는 전제).
+  `eval/rules.test.ts`에 60개 규칙 전부 pass/fail/na 픽스처(179개) + `checkRules`/
+  `computeCompliance` 테스트, `sample-guide/button.md`의 실제 예시 코드(버튼 배치·아이콘
+  버튼·로딩 상태)로도 교차 검증.
+
+  **머지 후 의도적으로 남겨둔 정밀도 한계(사용자에게 공유하고 "일단 두고 #63 실측 후
+  재검토"로 합의함)**: (1) 동적 속성값(`disabled={isLoading}`, `aria-invalid={hasError}`
+  등 변수·함수호출)은 리터럴이 아니라서 "그 속성 자체가 없는 것"처럼 na로 빠짐 — 실제
+  위반이어도 안 잡힘, 준수율이 실제보다 높게 나올 수 있음. (2) `tabIndex={fn()}`처럼 값이
+  안 보이는 경우 "불확실하면 fail 대신 pass"로 처리(선의 디폴트). (3) `textOf()`가 태그를
+  정규식(`<[^>]*>`)으로 벗기는 방식이라, 속성값 안에 리터럴 `>`가 있으면(예: `aria-label="5
+  > 3"`) 그 지점에서 태그가 끝난 걸로 착각해 텍스트가 깨짐(실제로 재현 확인, 이 사례에선
+  운 좋게 최종 판정은 안 바뀜). (4) BTN-06/FRM-09/MDL-03/04처럼 "파일 전체에서 패턴이
+  한 번이라도 있나"만 보는 규칙은 버튼 묶음이 여러 개일 때 한쪽만 틀려도 못 잡음(실제로
+  2묶음 중 2번째만 순서 틀린 케이스로 재현, pass 오판 확인). (5) "컴포넌트 쓰면 신뢰"
+  설계가 `<Badge className="rounded-md">`처럼 className으로 기본 스타일을 덮어쓰는
+  경우까지는 못 잡음(재현 확인). 전부 "단순 휴리스틱" 방침에서 비롯된 알려진 트레이드오프.
