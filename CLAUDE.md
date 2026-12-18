@@ -894,3 +894,56 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   2묶음 중 2번째만 순서 틀린 케이스로 재현, pass 오판 확인). (5) "컴포넌트 쓰면 신뢰"
   설계가 `<Badge className="rounded-md">`처럼 className으로 기본 스타일을 덮어쓰는
   경우까지는 못 잡음(재현 확인). 전부 "단순 휴리스틱" 방침에서 비롯된 알려진 트레이드오프.
+- #143(곁다리 발견, #62 작업 리뷰 중 사용자와 논의해 분리) sample-guide 규칙 표와
+  `eval/rules.ts` 정합성 자동 검증 — 둘이 서로 독립된 소스(마크다운 vs TypeScript)라
+  규칙이 나중에 추가·삭제·재분류돼도 `eval/rules.ts`가 자동으로 안 따라가는 구조적
+  위험을 사용자와 논의 중 짚음. 규칙 로직 자체를 마크다운에서 기계적으로 생성할 수는
+  없지만(의미 해석이 필요해 사람이 번역해야 함), "존재 여부가 어긋났다"는 가장 흔한
+  실수는 `eval/rules.ts`의 `SUPPORTED_RULE_IDS`(CHECKERS 키 목록) export +
+  `eval/rules.test.ts`의 README 표 파싱·비교 테스트로 기계적으로 잡아냄
+  (`tokens.ts`/`globals.css`를 `tokens:sync`·`tokens:check`로 지키는 것과 같은
+  원칙(#9)을, 기계적 생성이 안 되는 경우엔 "로직은 수동, 정합성 검증은 자동"으로
+  적용). `sample-guide/README.md`의 "문서 수정 시" 섹션에도 유지보수 규칙 명시.
+  `CHECKERS`에서 항목 하나를 임시로 지워 테스트가 즉시 실패하는 것(diff 포함),
+  되돌리면 통과하는 것까지 실제로 확인.
+- #63 run-eval.ts(가이드 off/on × 3회) — `eval/prompts.json`의 tuning 20개 프롬프트를
+  가이드 주입 off/on × 3회 반복으로 실제 생성 API에 호출해 코드를 수집하고 #62의
+  `eval/rules.ts`로 채점하는 `eval/run-eval.ts`. `app/api/chat/route.ts`와 같은
+  생성·재시도·TTFT 측정 패턴을 독립적으로 재구현(스크립트가 라이브 라우트에 의존하면
+  안 됨 — `scripts/seed-sample-guides.ts`가 분리된 이유와 동일). 채점 대상 ruleId는
+  `globalRuleIds ∪ 프롬프트 ruleIds`(중복 제거, `prompts.json`의 `scoring.compliance`
+  공식 그대로) — axe 데이터가 아직 없어서(#64 범위) axe 전용/콤보 규칙은 전부 `na`로
+  집계됨(#62 설계대로). **followUp(대화형 수정 요청)이 정의된 4개 프롬프트**(`form-01,
+  layout-01, card-01, modal-02`)는 1차 생성 결과를 CURRENT CODE로 넘겨 2턴째까지
+  돌리고 `globalRuleIds∪prompt.ruleIds∪followUp.ruleIds`로 추가 채점 —
+  `prompts.json` 자체의 `scoring.followUp` 설명을 그대로 구현하기로 사용자와 상의해
+  이번 이슈에 포함(API 호출이 최대 144회로 늘지만 데이터셋이 이미 의도한 사용법).
+  같은 질의 텍스트는 임베딩이 결정적이라 `(prompt, guideMode)` 조합당 가이드 검색을
+  한 번만 하고 3회 반복에 재사용(API 호출 절약). 레코드 단위 에러 격리(한 건 실패가
+  전체 배치를 안 막음), CLI 옵션(반복 횟수 등)은 지금 실사용처가 없어서 안 만듦.
+
+  **구현 중 발견·수정한 버그**: 처음엔 CLI `main()`을 모듈 최상단에서 무조건 호출했는데,
+  그러면 `run-eval.test.ts`가 순수 함수 하나(`targetRuleIds`)만 테스트하려고 import해도
+  전체 매트릭스(최대 144회 실제 LLM 호출)가 부수효과로 실행돼버리는 문제가 있었음 —
+  순수 로직을 `eval/eval-utils.ts`로 분리하고, `main()` 호출은
+  `import.meta.url === file://${process.argv[1]}`로 "직접 실행될 때만" 돌게 가드.
+  재사용 가능한 `runEval(): Promise<RunRecord[]>`를 export해서 #65/#66이 import해서
+  재사용 가능(실행과 파일 저장을 분리).
+
+  실제 Gemini + 실제 Supabase로 축소 라이브 검증(2개 프롬프트 × off/on, followUp
+  포함): off 준수율 0.67/0.69, on 준수율 0.78/0.94로 가이드 적용 시 일관되게 더
+  높게 나옴(#47~49 때 확인했던 방향과 일치). followUp 2턴째도 정상 기록, TTFT·
+  토큰 수집 확인. `LLM_PROVIDER=mock` 경로도 에러 없이 끝까지 도는 것 확인(경고
+  문구만 출력). **전체 20개×off/on×3회 풀 배치는 이번 이슈에서는 안 돌림** — 결과를
+  소비할 곳(#65 리포트 포맷팅)이 아직 없어서, 의미 있는 시점(#65 이후 또는 필요할 때
+  `LLM_PROVIDER=gemini npm run eval:run`)에 돌리기로 사용자와 합의.
+
+  **측정 신뢰도에 대한 논의(사용자와 깊게 다룸, #65 설계에 반영할 것)**: "준수율"
+  하나의 절대 숫자는 #62의 휴리스틱 한계 때문에 과신하면 안 되지만, off/on에
+  "똑같이" 적용되는 오차라 **상대 비교(방향성)는 상대적으로 믿을 만하다**고 결론.
+  리포트(#65)는 단일 퍼센트보다 **pass/fail/na 원시 개수를 메인으로, 퍼센트는
+  보조로, 카테고리별 분해 + 측정 한계 각주**를 포함하는 형태로 가기로 방향만 정함
+  (구체적 마크다운 포맷은 #65에서 확정). sample-guide가 "고정된 절대 규칙"이
+  아니라 "버전 고정된 비교용 벤치마크"라는 성격도 명확히 함 — 실험 비교의 공정성을
+  위해 의도적으로 frozen, 다만 sample-guide와 `eval/rules.ts`가 서로 다른 소스라
+  변경 시 수동 동기화가 필요하다는 구조적 한계는 #143으로 별도 분리해 처리.
