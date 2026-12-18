@@ -702,6 +702,11 @@ const CHECKERS: Record<string, Checker> = {
   'WRT-07': checkWrt07,
 }
 
+// sample-guide/README.md의 규칙 표와 이 파일이 어긋나지 않는지 테스트에서 확인할 때
+// 쓴다(eval/rules.test.ts) — README에서 "자동"으로 분류된 규칙 id와 이 목록이 항상
+// 정확히 일치해야 한다. 규칙을 추가·삭제·재분류했으면 CHECKERS도 같이 고칠 것.
+export const SUPPORTED_RULE_IDS: string[] = Object.keys(CHECKERS)
+
 function runChecker(ruleId: string, ctx: Ctx): RuleResult {
   const checker = CHECKERS[ruleId]
   return checker ? checker(ctx) : 'na' // 미지원 id(수동 규칙 포함)는 na로 안전하게 처리
