@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkRule, checkRules, computeCompliance, type RuleResult } from './rules'
+import { checkRule, checkRules, computeCompliance, SUPPORTED_RULE_IDS, type RuleResult } from './rules'
 
 function wrap(jsx: string): string {
   return `export default function GeneratedComponent() { return (${jsx}); }`
@@ -442,5 +444,19 @@ describe('computeCompliance', () => {
 
   it('빈 결과는 전부 0, rate는 null이다', () => {
     expect(computeCompliance({})).toEqual({ pass: 0, fail: 0, na: 0, rate: null })
+  })
+})
+
+// sample-guide/README.md의 규칙 표(자동 채점 대상)와 이 파일의 CHECKERS가 어긋나면
+// 실패한다 — 규칙을 추가·삭제·재분류했는데 rules.ts를 안 고치는 실수를 기계적으로
+// 잡아준다(#143). 로직이 문서 내용과 의미적으로 맞는지까지는 검증 범위 밖.
+describe('sample-guide/README.md와의 정합성', () => {
+  it('README의 자동 채점 대상 규칙 id와 SUPPORTED_RULE_IDS가 정확히 일치한다', () => {
+    const readme = readFileSync(path.join(import.meta.dirname, '..', 'sample-guide', 'README.md'), 'utf8')
+    const rows = [...readme.matchAll(/^\| (\S+) \| \S+ \| .+? \| (자동: 코드 \+ axe|자동: 코드 \(키워드\)|자동: 코드|자동: axe|수동) \|$/gm)]
+    expect(rows.length).toBeGreaterThan(0) // 표 파싱 자체가 깨지면(포맷 변경 등) 이 assertion으로 바로 드러남
+
+    const automatedIdsInReadme = rows.filter(([, , kind]) => kind !== '수동').map(([, id]) => id).sort()
+    expect(SUPPORTED_RULE_IDS.slice().sort()).toEqual(automatedIdsInReadme)
   })
 })

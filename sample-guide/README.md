@@ -26,6 +26,10 @@ GuideUI 개발과 평가에 쓰는 샘플 디자인 시스템 문서다. 실무 
 - **샌드박스**: `tokens.ts`의 `tailwindExtend`를 샌드박스 `public/index.html`의 `tailwind.config = { theme: { extend: ... } }`에 넣는다.
 - **평가**: 아래 규칙 목록의 "자동: 코드" 항목을 `eval/rules.ts`에서 정규식/AST 검사 함수로 구현하고, "자동: axe" 항목은 axe-core 결과로 채점한다. "수동" 항목은 채점에서 제외한다.
 - **문서 수정 시**: 값이 바뀌면 `tokens.ts`와 해당 md를 같이 고치고, 상단 version과 updated를 올린다.
+  아래 규칙 표에서 "자동 채점 대상" 규칙을 추가·삭제하거나 분류(자동↔수동)를 바꾸면
+  `eval/rules.ts`도 같이 고친다 — 이 표와 `eval/rules.ts`의 `SUPPORTED_RULE_IDS`가
+  어긋나면 `eval/rules.test.ts`의 정합성 테스트가 실패한다(존재 여부만 확인, 로직이
+  문서 내용과 의미적으로 맞는지는 사람이 직접 봐야 함).
 
 ## 청킹을 고려한 작성 규칙
 
