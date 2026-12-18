@@ -12,7 +12,8 @@
     "test:a11y": "playwright test",
     "test:unit": "vitest run",
     "design:screenshots": "node scripts/capture-design-screenshots.mjs",
-    "guides:seed": "tsx scripts/seed-sample-guides.ts"
+    "guides:seed": "tsx scripts/seed-sample-guides.ts",
+    "eval:run": "tsx eval/run-eval.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.88",
