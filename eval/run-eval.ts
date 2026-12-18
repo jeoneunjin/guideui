@@ -43,9 +43,14 @@ interface TurnResult {
   validationReason?: 'parse-error' | 'disallowed-import'
   ruleResults: Record<string, RuleResult>
   compliance: { pass: number; fail: number; na: number; rate: number | null }
+  // 생성 호출(streamText) 자체만 잰 시간 — 가이드 검색(ragSearchMs)은 별도로 분리해서
+  // 기록한다. 검색을 (prompt, guideMode)당 1회만 하고 3회 반복에 재사용하다 보니 생성
+  // 호출 "시작 전"에 검색이 끝나 있어서, 이 값만으론 실제 사용자가 체감하는 전체
+  // 지연시간(검색+생성)을 못 보여준다 — #65가 ragSearchMs를 더해 체감 지연을 따로 낸다.
   ttftMs: number
   totalMs: number
   tokens: number
+  ragSearchMs: number
 }
 
 export interface RunRecord extends TurnResult {
@@ -76,6 +81,12 @@ export async function runEval(): Promise<RunRecord[]> {
     console.warn('LLM_PROVIDER=mock이라 항상 같은 고정 응답이 나와요. 실제 준수율 비교를 보려면 LLM_PROVIDER=gemini로 돌리세요.')
   }
 
+  async function timed<T>(fn: () => Promise<T>): Promise<{ result: T; ms: number }> {
+    const start = Date.now()
+    const result = await fn()
+    return { result, ms: Date.now() - start }
+  }
+
   async function fetchGuidelines(query: string): Promise<GuideSearchResult[]> {
     try {
       const supabase = createSupabaseAdminClient()
@@ -103,7 +114,10 @@ export async function runEval(): Promise<RunRecord[]> {
     return { text, ttftMs, tokens }
   }
 
-  async function generateWithRetry(system: string, userMessage: string): Promise<Omit<TurnResult, 'ruleResults' | 'compliance'>> {
+  async function generateWithRetry(
+    system: string,
+    userMessage: string,
+  ): Promise<Omit<TurnResult, 'ruleResults' | 'compliance' | 'ragSearchMs'>> {
     const overallStart = Date.now()
     let { text, ttftMs, tokens } = await callModel(system, [{ role: 'user', content: userMessage }])
 
@@ -133,10 +147,10 @@ export async function runEval(): Promise<RunRecord[]> {
     }
   }
 
-  async function runTurn(system: string, userMessage: string, ruleIds: string[]): Promise<TurnResult> {
+  async function runTurn(system: string, userMessage: string, ruleIds: string[], ragSearchMs: number): Promise<TurnResult> {
     const turn = await generateWithRetry(system, userMessage)
     const ruleResults = checkRules(ruleIds, { code: turn.code })
-    return { ...turn, ruleResults, compliance: computeCompliance(ruleResults) }
+    return { ...turn, ruleResults, compliance: computeCompliance(ruleResults), ragSearchMs }
   }
 
   const raw = await readFile(path.join(ROOT, 'eval', 'prompts.json'), 'utf8')
@@ -154,9 +168,12 @@ export async function runEval(): Promise<RunRecord[]> {
     for (const mode of modes) {
       // 같은 질의 텍스트는 임베딩이 결정적이라 매 repeat마다 다시 검색할 이유가 없다 —
       // (prompt, mode) 조합당 한 번만 검색해서 3회 반복에 재사용한다(API 호출 절약).
-      const guidelines = mode === 'on' ? await fetchGuidelines(prompt.prompt) : []
-      const followUpGuidelines =
-        prompt.followUp && mode === 'on' ? await fetchGuidelines(prompt.followUp.prompt) : []
+      // 검색에 걸린 시간(ragSearchMs)은 재사용 대상인 결과와 별개로 매 repeat 레코드에
+      // 그대로 기록한다 — 실제 사용자는 매번 이만큼 기다리는 게 맞기 때문.
+      const { result: guidelines, ms: ragSearchMs } =
+        mode === 'on' ? await timed(() => fetchGuidelines(prompt.prompt)) : { result: [], ms: 0 }
+      const { result: followUpGuidelines, ms: followUpRagSearchMs } =
+        prompt.followUp && mode === 'on' ? await timed(() => fetchGuidelines(prompt.followUp!.prompt)) : { result: [], ms: 0 }
 
       for (let repeat = 1; repeat <= REPEATS; repeat++) {
         done++
@@ -164,7 +181,7 @@ export async function runEval(): Promise<RunRecord[]> {
 
         try {
           const system = buildGenerateSystemPrompt({ guidelines })
-          const turn = await runTurn(system, prompt.prompt, targetRuleIds(globalRuleIds, prompt.ruleIds))
+          const turn = await runTurn(system, prompt.prompt, targetRuleIds(globalRuleIds, prompt.ruleIds), ragSearchMs)
 
           const record: RunRecord = {
             promptId: prompt.id,
@@ -180,6 +197,7 @@ export async function runEval(): Promise<RunRecord[]> {
               followUpSystem,
               prompt.followUp.prompt,
               targetRuleIds(globalRuleIds, prompt.ruleIds, prompt.followUp.ruleIds),
+              followUpRagSearchMs,
             )
           }
 
