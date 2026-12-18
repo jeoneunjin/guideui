@@ -13,7 +13,8 @@
     "test:unit": "vitest run",
     "design:screenshots": "node scripts/capture-design-screenshots.mjs",
     "guides:seed": "tsx scripts/seed-sample-guides.ts",
-    "eval:run": "tsx eval/run-eval.ts"
+    "eval:run": "tsx eval/run-eval.ts",
+    "eval:axe": "tsx eval/measure-a11y.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.88",
