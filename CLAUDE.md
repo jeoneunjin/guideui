@@ -962,3 +962,48 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   아니라 "버전 고정된 비교용 벤치마크"라는 성격도 명확히 함 — 실험 비교의 공정성을
   위해 의도적으로 frozen, 다만 sample-guide와 `eval/rules.ts`가 서로 다른 소스라
   변경 시 수동 동기화가 필요하다는 구조적 한계는 #143으로 별도 분리해 처리.
+- #64 Playwright + axe 위반 측정 및 수정 전후 비교 — #63이 모은 코드(axe 전용/콤보
+  규칙이 전부 `na`였던 상태)를 실제 브라우저에 렌더해서 진짜 axe 위반을 측정하고,
+  `/api/fix`로 고친 뒤 재측정해 전후를 비교하는 `eval/measure-a11y.ts`.
+
+  **기획서 원문 대비 설계 수정**: 기획서는 "Playwright + @axe-core/playwright로
+  측정"이라고만 적혀 있었는데, 실제로는 Sandpack 샌드박스가 **cross-origin iframe**이라
+  `AxeBuilder`가 iframe 안(진짜 `GeneratedComponent`가 있는 곳)까지 못 들어간다
+  (같은 출처 정책) — 그래서 STAGE 7(#52/#53)에서 이미 만들어둔 자체 메커니즘(샌드박스
+  `/App.tsx`가 iframe 안에서 axe-core를 직접 실행하고 `window.top.postMessage`로
+  결과를 올려보내는 방식)을 Playwright가 수신하는 쪽으로 설계를 조정함.
+  `@axe-core/playwright`는 그대로 `e2e/a11y.spec.ts`(서비스 자체 화면 검사)에만 씀.
+
+  `features/eval/eval-render.tsx` + `app/eval/render/page.tsx`(신규): Playwright
+  전용 렌더 페이지. `window.__evalCode`를 읽어 `sandbox-files.ts`의
+  `buildSandboxFiles`/`buildSandboxOptions`(이미 있는 순수 함수)로 Sandpack만
+  띄움 — store·채팅·버전 저장 등 `Preview`의 다른 책임 없음. `eval/measure-a11y.ts`가
+  `page.addInitScript`로 코드 주입 + postMessage 수신, 받은 값은
+  `features/workspace/a11y-message.ts`의 `a11yMessageSchema`로 검증(신뢰 못 하는
+  iframe 콘텐츠를 구조까지 검증한다는 기존 원칙 재사용). 위반이 있으면 실제 axe
+  violation 객체를 그대로 `/api/fix`에 전달(`ViolationSchema`와 구조가 이미 같아서
+  변형 불필요) → 재측정 → `resolvedRuleIds` 계산. #63이 확정해둔 ruleId 집합
+  (`ruleResults`의 키)을 그대로 재사용해 `checkRules`를 axe 데이터와 함께 다시
+  호출 — `na`였던 axe 의존 규칙이 실제 pass/fail로 채워짐. 개별 위반 선택(#60)·수정
+  반복(#59)은 eval 맥락에선 재현 안 함(항상 전체 한 번에 고침, 1회 시도만). 서버를
+  스크립트가 직접 띄우고 내리진 않음 — `npm run build && npm start`로 미리 띄워둔
+  걸 전제(Sandpack 확인은 이 방식이라는 팀 습관 그대로 따름).
+
+  실제 라이브 검증(크래프트한 스모크 테스트 레코드로 진행 — #63 전체 배치는 여전히
+  안 돌린 상태라 실제 수집 데이터 대신 수동으로 몇 개 만들어 검증): 이미지 alt
+  누락+h1 없음 코드 → 실제 위반 2건(80점) 측정 → `/api/fix` → 위반 0건(100점) 해결,
+  `ruleResults`의 A11Y-03/CRD-06이 `na`→`fail`로 정확히 재채점됨. 위반 0건 코드는
+  fix 호출 자체를 생략(`after: null`)하는 것, followUp 턴도 독립적으로 측정·수정·
+  재채점되는 것, `LLM_PROVIDER=mock` 경로도 에러 없이 도는 것까지 확인.
+
+  **이번에 다룬 보안 질문(사용자와 논의)**: axe-core를 GeneratedComponent와 같은
+  iframe 안에서 실행하는 게 안전한지 질문이 나와서 짚었음 — iframe 경계는 "그
+  iframe과 바깥 페이지 사이"만 가르지, iframe **안에서** 신뢰 코드(axe-core,
+  `/App.tsx`)와 비신뢰 코드(LLM 생성 GeneratedComponent)끼리는 격리가 없음. 그래서
+  이론적으로 GeneratedComponent가 `window.axe.run`을 조작하거나 가짜
+  `a11y-result` postMessage를 보내 자기 점수를 속일 수 있음(받는 쪽은 Zod로
+  "모양"만 검증, "진짜 axe가 만들었는지"는 검증 불가). **그래도 지금 당장 안 고치기로
+  판단한 이유**: 피해 범위가 "자기 자신의 접근성 점수를 자기가 속이는 것"에 그치고
+  (다른 사용자·서버·DB에 영향 없음), eval 쪽은 프롬프트가 고정된 `eval/prompts.json`
+  20개뿐이라 공격 시나리오 자체가 성립 안 함 — STAGE 7(#52/#53)에서 Sandpack으로
+  LLM 코드를 미리보기하기로 한 순간부터 이미 받아들인 구조적 트레이드오프로 재확인.
