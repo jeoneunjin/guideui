@@ -72,7 +72,9 @@ export async function runEval(options: RunEvalOptions = {}): Promise<RunRecord[]
   const { ALLOWED_IMPORT_SOURCES } = await import('../lib/code/allowed-imports')
   const { createSupabaseAdminClient } = await import('../lib/supabase/admin')
   const { findDemoGuideSetId } = await import('../lib/rag/demo-guide-set')
-  const { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD } = await import('../lib/rag/search')
+  const { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD, GUIDELINE_INJECTION_MATCH_COUNT } = await import(
+    '../lib/rag/search'
+  )
   const { checkRules, computeCompliance } = await import('./rules')
   const { env } = await import('../lib/env')
 
@@ -92,7 +94,7 @@ export async function runEval(options: RunEvalOptions = {}): Promise<RunRecord[]
       if (!supabase) return []
       const guideSetId = await findDemoGuideSetId(supabase)
       if (!guideSetId) return []
-      return await searchGuideChunks(supabase, guideSetId, query, 5, GUIDELINE_INJECTION_MATCH_THRESHOLD)
+      return await searchGuideChunks(supabase, guideSetId, query, GUIDELINE_INJECTION_MATCH_COUNT, GUIDELINE_INJECTION_MATCH_THRESHOLD)
     } catch (error) {
       console.error('가이드 검색 실패:', error)
       return []

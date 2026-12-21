@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import { logUsage } from '@/lib/usage-log'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
-import { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD } from '@/lib/rag/search'
+import { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD, GUIDELINE_INJECTION_MATCH_COUNT } from '@/lib/rag/search'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ streamText: vi.fn() }))
@@ -160,7 +160,7 @@ describe('POST /api/chat', () => {
         {},
         'guide-set-1',
         '버튼 만들어줘',
-        5,
+        GUIDELINE_INJECTION_MATCH_COUNT,
         GUIDELINE_INJECTION_MATCH_THRESHOLD,
       )
     })
