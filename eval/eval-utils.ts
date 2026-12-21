@@ -8,3 +8,50 @@
 export function targetRuleIds(...ruleIdLists: string[][]): string[] {
   return Array.from(new Set(ruleIdLists.flat()))
 }
+
+export type GuideMode = 'off' | 'on'
+export type PromptSplit = 'tuning' | 'holdout'
+
+export interface RunEvalOptions {
+  split?: PromptSplit
+  modes?: GuideMode[]
+  repeats?: number
+}
+
+interface PromptFollowUp {
+  prompt: string
+  requirements: string[]
+  ruleIds: string[]
+}
+
+export interface PromptEntry {
+  id: string
+  group: string
+  split: PromptSplit
+  prompt: string
+  ruleIds: string[]
+  followUp?: PromptFollowUp
+}
+
+export function filterPromptsBySplit(prompts: PromptEntry[], split: PromptSplit): PromptEntry[] {
+  return prompts.filter((p) => p.split === split)
+}
+
+// "--split=holdout --modes=on --repeats=1" 같은 플래그를 최소한으로 파싱한다 — 새
+// CLI 라이브러리 없이 직접 처리(과설계 방지, 플래그가 3개뿐).
+export function parseCliArgs(argv: string[]): RunEvalOptions {
+  const options: RunEvalOptions = {}
+  for (const arg of argv) {
+    const [key, value] = arg.replace(/^--/, '').split('=')
+    if (key === 'split' && (value === 'tuning' || value === 'holdout')) options.split = value
+    if (key === 'modes' && value) {
+      const modes = value.split(',').filter((m): m is GuideMode => m === 'off' || m === 'on')
+      if (modes.length > 0) options.modes = modes
+    }
+    if (key === 'repeats' && value) {
+      const n = Number(value)
+      if (Number.isInteger(n) && n > 0) options.repeats = n
+    }
+  }
+  return options
+}

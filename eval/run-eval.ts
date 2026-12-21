@@ -1,8 +1,12 @@
 /**
- * eval/prompts.json의 tuning 20개 프롬프트를 가이드 주입 off/on × 3회 반복으로 돌려
+ * eval/prompts.json의 프롬프트를 가이드 주입 off/on × N회 반복으로 돌려
  * eval/rules.ts로 채점하고, 원시 결과를 eval/results/raw/에 저장한다.
  *
  * LLM_PROVIDER=gemini npm run eval:run
+ * LLM_PROVIDER=gemini npm run eval:run -- --split=holdout --modes=on
+ *
+ * --split=tuning|holdout (기본 tuning), --modes=off,on(기본) 또는 off|on 단독,
+ * --repeats=N(기본 3).
  */
 try {
   process.loadEnvFile('.env.local')
@@ -15,27 +19,17 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { GuideSearchResult } from '../lib/rag/search'
 import type { RuleResult } from './rules'
-import { targetRuleIds } from './eval-utils'
+import {
+  targetRuleIds,
+  filterPromptsBySplit,
+  parseCliArgs,
+  type GuideMode,
+  type PromptEntry,
+  type RunEvalOptions,
+} from './eval-utils'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RESULTS_DIR = path.join(ROOT, 'eval', 'results', 'raw')
-
-type GuideMode = 'off' | 'on'
-
-interface PromptFollowUp {
-  prompt: string
-  requirements: string[]
-  ruleIds: string[]
-}
-
-interface PromptEntry {
-  id: string
-  group: string
-  split: 'tuning' | 'holdout'
-  prompt: string
-  ruleIds: string[]
-  followUp?: PromptFollowUp
-}
 
 interface TurnResult {
   code: string
@@ -61,10 +55,15 @@ export interface RunRecord extends TurnResult {
   followUp?: TurnResult
 }
 
-// tuning 20개 × (off/on) × 3회(+followUp 2턴) 전체 매트릭스를 돌려 원시 결과를 반환한다.
-// 파일 저장은 안 함(CLI의 main()이 담당) — #65/#66이 이 함수를 그대로 import해서
-// 재사용할 수 있게 "실행"과 "저장"을 분리.
-export async function runEval(): Promise<RunRecord[]> {
+// 지정한 split(기본 tuning)의 프롬프트 전부 × modes(기본 off/on) × repeats(기본 3회)
+// (+followUp 2턴) 매트릭스를 돌려 원시 결과를 반환한다. 파일 저장은 안 함(CLI의
+// main()이 담당) — #65/#66이 이 함수를 그대로 import해서 재사용할 수 있게 "실행"과
+// "저장"을 분리. holdout 측정(#66)은 튜닝 목적이 아니라 "튜닝된 시스템이 처음 보는
+// 프롬프트에도 통하는가"를 보는 거라 보통 modes:['on']만으로 돌린다.
+export async function runEval(options: RunEvalOptions = {}): Promise<RunRecord[]> {
+  const split = options.split ?? 'tuning'
+  const modes = options.modes ?? ['off', 'on']
+  const REPEATS = options.repeats ?? 3
   const { streamText } = await import('ai')
   const { getGenerationModel } = await import('../lib/llm')
   const { buildGenerateSystemPrompt } = await import('../lib/generate-prompt')
@@ -156,15 +155,13 @@ export async function runEval(): Promise<RunRecord[]> {
   const raw = await readFile(path.join(ROOT, 'eval', 'prompts.json'), 'utf8')
   const data = JSON.parse(raw) as { scoring: { globalRuleIds: string[] }; prompts: PromptEntry[] }
   const globalRuleIds = data.scoring.globalRuleIds
-  const tuningPrompts = data.prompts.filter((p) => p.split === 'tuning')
-  const modes: GuideMode[] = ['off', 'on']
-  const REPEATS = 3
+  const prompts = filterPromptsBySplit(data.prompts, split)
 
-  const total = tuningPrompts.length * modes.length * REPEATS
+  const total = prompts.length * modes.length * REPEATS
   let done = 0
   const records: RunRecord[] = []
 
-  for (const prompt of tuningPrompts) {
+  for (const prompt of prompts) {
     for (const mode of modes) {
       // 같은 질의 텍스트는 임베딩이 결정적이라 매 repeat마다 다시 검색할 이유가 없다 —
       // (prompt, mode) 조합당 한 번만 검색해서 3회 반복에 재사용한다(API 호출 절약).
@@ -214,9 +211,11 @@ export async function runEval(): Promise<RunRecord[]> {
 }
 
 async function main() {
-  const records = await runEval()
+  const options = parseCliArgs(process.argv.slice(2))
+  const records = await runEval(options)
   await mkdir(RESULTS_DIR, { recursive: true })
-  const filename = `${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+  const splitSuffix = options.split === 'holdout' ? '-holdout' : ''
+  const filename = `${new Date().toISOString().replace(/[:.]/g, '-')}${splitSuffix}.json`
   const outPath = path.join(RESULTS_DIR, filename)
   await writeFile(outPath, JSON.stringify(records, null, 2), 'utf8')
   console.log(`저장: ${path.relative(ROOT, outPath)}`)
