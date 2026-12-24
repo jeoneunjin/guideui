@@ -1,0 +1,1647 @@
+[
+  {
+    "promptId": "holdout-01",
+    "group": "form",
+    "guideMode": "on",
+    "repeat": 1,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto p-6\">\n      <Card className=\"p-8 space-y-6\">\n        <div className=\"space-y-2\">\n          <h1 className=\"text-2xl font-bold\">비밀번호 찾기</h1>\n          <p className=\"text-sm text-fg-muted\">\n            가입한 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.\n          </p>\n        </div>\n\n        <form className=\"flex flex-col gap-4\" onSubmit={(e) => e.preventDefault()}>\n          <div className=\"flex flex-col gap-2\">\n            <Label htmlFor=\"email\">\n              이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n            </Label>\n            <Input\n              id=\"email\"\n              type=\"email\"\n              autoComplete=\"email\"\n              required\n              placeholder=\"예: name@example.com\"\n              aria-describedby=\"email-help\"\n            />\n            <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n              가입 시 사용하신 이메일 주소를 정확히 입력해 주세요.\n            </p>\n          </div>\n\n          <Button type=\"submit\" className=\"w-full\">\n            재설정 링크 받기\n          </Button>\n        </form>\n\n        <div className=\"text-center\">\n          <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n            로그인 화면으로 돌아가기\n          </a>\n        </div>\n      </Card>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 1939,
+    "totalMs": 3173,
+    "tokens": 1928,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "FRM-01": "pass",
+      "FRM-02": "pass",
+      "FRM-07": "pass",
+      "BTN-01": "pass",
+      "WRT-04": "pass"
+    },
+    "compliance": {
+      "pass": 17,
+      "fail": 2,
+      "na": 6,
+      "rate": 0.8947368421052632
+    },
+    "ragSearchMs": 1774,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"submit\" class=\"inline-flex items-ce...\" data-loc=\"36\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.78 (foreground color: #ebebeb, background color: #366fed, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 90
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto p-6\">\n      <Card className=\"p-8 space-y-6\">\n        <div className=\"space-y-2\">\n          <h1 className=\"text-2xl font-bold\">비밀번호 찾기</h1>\n          <p className=\"text-sm text-fg-muted\">\n            가입한 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.\n          </p>\n        </div>\n\n        <form className=\"flex flex-col gap-4\" onSubmit={(e) => e.preventDefault()}>\n          <div className=\"flex flex-col gap-2\">\n            <Label htmlFor=\"email\">\n              이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n            </Label>\n            <Input\n              id=\"email\"\n              type=\"email\"\n              autoComplete=\"email\"\n              required\n              placeholder=\"예: name@example.com\"\n              aria-describedby=\"email-help\"\n            />\n            <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n              가입 시 사용하신 이메일 주소를 정확히 입력해 주세요.\n            </p>\n          </div>\n\n          <Button type=\"submit\" className=\"w-full text-white\">\n            재설정 링크 받기\n          </Button>\n        </form>\n\n        <div className=\"text-center\">\n          <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n            로그인 화면으로 돌아가기\n          </a>\n        </div>\n      </Card>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-01",
+    "group": "form",
+    "guideMode": "on",
+    "repeat": 2,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex justify-center p-8\">\n      <Card className=\"w-full max-w-md p-6\">\n        <h1 className=\"text-xl font-bold mb-6\">비밀번호 찾기</h1>\n        <form className=\"flex flex-col gap-4\">\n          <div className=\"flex flex-col gap-2\">\n            <Label htmlFor=\"email\">\n              이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n            </Label>\n            <Input\n              id=\"email\"\n              type=\"email\"\n              autoComplete=\"email\"\n              required\n              placeholder=\"예: name@example.com\"\n              aria-describedby=\"email-help\"\n            />\n            <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n              가입하신 이메일 주소를 입력하면 재설정 링크를 보내드립니다.\n            </p>\n          </div>\n\n          <Button type=\"submit\" className=\"w-full\">\n            재설정 링크 받기\n          </Button>\n\n          <div className=\"text-center mt-2\">\n            <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n              로그인 화면으로 돌아가기\n            </a>\n          </div>\n        </form>\n      </Card>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 22194,
+    "totalMs": 23178,
+    "tokens": 1856,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "FRM-01": "pass",
+      "FRM-02": "pass",
+      "FRM-07": "pass",
+      "BTN-01": "pass",
+      "WRT-04": "pass"
+    },
+    "compliance": {
+      "pass": 17,
+      "fail": 2,
+      "na": 6,
+      "rate": 0.8947368421052632
+    },
+    "ragSearchMs": 1774,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"submit\" class=\"inline-flex items-ce...\" data-loc=\"30\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.67 (foreground color: #d6d6d6, background color: #487cee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 90
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex justify-center p-8\">\n      <Card className=\"w-full max-w-md p-6\">\n        <h1 className=\"text-xl font-bold mb-6\">비밀번호 찾기</h1>\n        <form className=\"flex flex-col gap-4\">\n          <div className=\"flex flex-col gap-2\">\n            <Label htmlFor=\"email\">\n              이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n            </Label>\n            <Input\n              id=\"email\"\n              type=\"email\"\n              autoComplete=\"email\"\n              required\n              placeholder=\"예: name@example.com\"\n              aria-describedby=\"email-help\"\n            />\n            <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n              가입하신 이메일 주소를 입력하면 재설정 링크를 보내드립니다.\n            </p>\n          </div>\n\n          <Button type=\"submit\" className=\"w-full text-white\">\n            재설정 링크 받기\n          </Button>\n\n          <div className=\"text-center mt-2\">\n            <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n              로그인 화면으로 돌아가기\n            </a>\n          </div>\n        </form>\n      </Card>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-01",
+    "group": "form",
+    "guideMode": "on",
+    "repeat": 3,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <Card className=\"w-full max-w-md p-6\">\n      <h2 className=\"text-xl font-bold mb-6\">비밀번호 재설정</h2>\n      <form className=\"flex flex-col gap-4\">\n        <div className=\"flex flex-col gap-2\">\n          <Label htmlFor=\"email\">\n            이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n          </Label>\n          <Input\n            id=\"email\"\n            type=\"email\"\n            autoComplete=\"email\"\n            required\n            placeholder=\"예: name@example.com\"\n            aria-describedby=\"email-help\"\n          />\n          <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n            가입 시 사용한 이메일 주소를 입력해 주세요. 재설정 링크를 보내드립니다.\n          </p>\n        </div>\n\n        <Button type=\"submit\" className=\"w-full\">\n          재설정 링크 받기\n        </Button>\n\n        <div className=\"text-center mt-2\">\n          <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n            로그인 화면으로 돌아가기\n          </a>\n        </div>\n      </form>\n    </Card>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 20508,
+    "totalMs": 21557,
+    "tokens": 1856,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "FRM-01": "pass",
+      "FRM-02": "pass",
+      "FRM-07": "pass",
+      "BTN-01": "pass",
+      "WRT-04": "pass"
+    },
+    "compliance": {
+      "pass": 17,
+      "fail": 2,
+      "na": 6,
+      "rate": 0.8947368421052632
+    },
+    "ragSearchMs": 1774,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"submit\" class=\"inline-flex items-ce...\" data-loc=\"29\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <Card className=\"w-full max-w-md p-6\">\n      <h1 className=\"sr-only\">비밀번호 재설정 페이지</h1>\n      <h2 className=\"text-xl font-bold mb-6\">비밀번호 재설정</h2>\n      <form className=\"flex flex-col gap-4\">\n        <div className=\"flex flex-col gap-2\">\n          <Label htmlFor=\"email\">\n            이메일 <span className=\"text-fg-error\" aria-hidden=\"true\">*</span>\n          </Label>\n          <Input\n            id=\"email\"\n            type=\"email\"\n            autoComplete=\"email\"\n            required\n            placeholder=\"예: name@example.com\"\n            aria-describedby=\"email-help\"\n          />\n          <p id=\"email-help\" className=\"text-sm text-fg-muted\">\n            가입 시 사용한 이메일 주소를 입력해 주세요. 재설정 링크를 보내드립니다.\n          </p>\n        </div>\n\n        <Button type=\"submit\" className=\"w-full text-white\">\n          재설정 링크 받기\n        </Button>\n\n        <div className=\"text-center mt-2\">\n          <a href=\"/login\" className=\"text-sm text-brand-600 hover:underline\">\n            로그인 화면으로 돌아가기\n          </a>\n        </div>\n      </form>\n    </Card>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-02",
+    "group": "navigationLayout",
+    "guideMode": "on",
+    "repeat": 1,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-bg-base\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">SearchService</a>\n          <div className=\"flex w-full max-w-sm gap-2 px-4\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요\" />\n            <Button>검색</Button>\n          </div>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-6 grid max-w-6xl grid-cols-[240px_1fr] gap-8 px-4 pb-12\">\n        <aside className=\"space-y-6\">\n          <div className=\"space-y-2\">\n            <Label className=\"text-sm font-bold text-fg-primary\">카테고리</Label>\n            <div className=\"flex flex-col gap-1\">\n              {[\"전체\", \"전자제품\", \"의류\", \"도서\"].map((item) => (\n                <button key={item} className=\"text-left text-sm text-fg-secondary hover:text-fg-brand\">\n                  {item}\n                </button>\n              ))}\n            </div>\n          </div>\n          <div className=\"space-y-2\">\n            <Label className=\"text-sm font-bold text-fg-primary\">가격대</Label>\n            <div className=\"flex flex-col gap-1\">\n              <label className=\"flex items-center gap-2 text-sm text-fg-secondary\">\n                <input type=\"checkbox\" /> 1만원 이하\n              </label>\n              <label className=\"flex items-center gap-2 text-sm text-fg-secondary\">\n                <input type=\"checkbox\" /> 1만원 ~ 5만원\n              </label>\n            </div>\n          </div>\n        </aside>\n\n        <section>\n          <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n            {[1, 2, 3, 4, 5, 6].map((i) => (\n              <Card key={i}>\n                <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                <CardHeader>\n                  <CardTitle className=\"text-lg font-bold text-fg-primary\">\n                    상품 이름 {i}\n                  </CardTitle>\n                  <Badge>판매 중</Badge>\n                </CardHeader>\n                <CardContent>\n                  <p className=\"text-sm text-fg-secondary\">상품에 대한 간단한 상세 설명이 이곳에 표시됩니다.</p>\n                </CardContent>\n                <CardFooter className=\"flex justify-end gap-2 border-t border-line pt-4\">\n                  <Button variant=\"outline\">상세보기</Button>\n                  <Button>구매하기</Button>\n                </CardFooter>\n              </Card>\n            ))}\n          </div>\n        </section>\n      </main>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 2382,
+    "totalMs": 4241,
+    "tokens": 2098,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "fail",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "fail",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "fail",
+      "WRT-05": "pass",
+      "FRM-01": "fail",
+      "FRM-09": "fail",
+      "CRD-01": "pass",
+      "CRD-04": "na",
+      "TYP-03": "na",
+      "BTN-03": "fail"
+    },
+    "compliance": {
+      "pass": 11,
+      "fail": 8,
+      "na": 7,
+      "rate": 0.5789473684210527
+    },
+    "ragSearchMs": 1479,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"16\">",
+                "target": [
+                  "button[data-loc=\"16\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(1) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(2) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(3) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(4) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(5) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"62\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"49\"]:nth-child(6) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse[data-loc=\"62\"]"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-6 grid max-w-6xl grid-cols-[240px_1fr] gap-8 px-4 pb-12\" data-loc=\"21\">",
+                "target": [
+                  ".mt-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 70
+      },
+      "after": {
+        "violations": [
+          {
+            "id": "heading-order",
+            "impact": "moderate",
+            "help": "Heading levels should only increase by one",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/heading-order?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<h3 class=\"text-lg font-bold text-fg-primary text-lg font-bold text-fg-primary\" data-loc=\"54\">상품 이름 1</h3>",
+                "target": [
+                  ".rounded-card.border[data-loc=\"51\"]:nth-child(1) > .p-component.flex-col[data-loc=\"53\"] > h3"
+                ],
+                "failureSummary": "Fix any of the following:\n  Heading order invalid"
+              }
+            ]
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-6 max-w-6xl px-4 pb-12\" data-loc=\"21\">",
+                "target": [
+                  ".mt-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 80
+      },
+      "fixedCode": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-bg-base\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">SearchService</a>\n          <div className=\"flex w-full max-w-sm gap-2 px-4\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요\" aria-label=\"검색어 입력\" />\n            <Button className=\"text-white\">검색</Button>\n          </div>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-6 max-w-6xl px-4 pb-12\">\n        <h1 className=\"sr-only\">상품 검색 결과 페이지</h1>\n        <div className=\"grid grid-cols-[240px_1fr] gap-8\">\n          <aside className=\"space-y-6\" aria-label=\"필터 설정\">\n            <div className=\"space-y-2\">\n              <Label className=\"text-sm font-bold text-fg-primary\">카테고리</Label>\n              <div className=\"flex flex-col gap-1\">\n                {[\"전체\", \"전자제품\", \"의류\", \"도서\"].map((item) => (\n                  <button key={item} className=\"text-left text-sm text-gray-700 hover:text-fg-brand\">\n                    {item}\n                  </button>\n                ))}\n              </div>\n            </div>\n            <div className=\"space-y-2\">\n              <Label className=\"text-sm font-bold text-fg-primary\">가격대</Label>\n              <div className=\"flex flex-col gap-1\">\n                <label className=\"flex items-center gap-2 text-sm text-fg-secondary\">\n                  <input type=\"checkbox\" /> 1만원 이하\n                </label>\n                <label className=\"flex items-center gap-2 text-sm text-fg-secondary\">\n                  <input type=\"checkbox\" /> 1만원 ~ 5만원\n                </label>\n              </div>\n            </div>\n          </aside>\n\n          <section aria-label=\"상품 목록\">\n            <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n              {[1, 2, 3, 4, 5, 6].map((i) => (\n                <Card key={i}>\n                  <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                  <CardHeader>\n                    <CardTitle className=\"text-lg font-bold text-fg-primary\">\n                      상품 이름 {i}\n                    </CardTitle>\n                    <Badge>판매 중</Badge>\n                  </CardHeader>\n                  <CardContent>\n                    <p className=\"text-sm text-fg-secondary\">상품에 대한 간단한 상세 설명이 이곳에 표시됩니다.</p>\n                  </CardContent>\n                  <CardFooter className=\"flex justify-end gap-2 border-t border-line pt-4\">\n                    <Button variant=\"outline\" className=\"text-gray-700\">상세보기</Button>\n                    <Button className=\"text-white\">구매하기</Button>\n                  </CardFooter>\n                </Card>\n              ))}\n            </div>\n          </section>\n        </div>\n      </main>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-02",
+    "group": "navigationLayout",
+    "guideMode": "on",
+    "repeat": 2,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-bg-base\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">GuideUI</a>\n          <div className=\"w-full max-w-sm px-4\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요...\" />\n          </div>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-8 px-4 md:grid-cols-[240px,1fr]\">\n        <aside className=\"space-y-6\">\n          <section>\n            <h2 className=\"mb-3 text-sm font-bold text-fg-primary\">카테고리</h2>\n            <ul className=\"space-y-2 text-sm text-fg-secondary\">\n              <li>전체보기</li>\n              <li>가전제품</li>\n              <li>디지털 기기</li>\n              <li>생활용품</li>\n            </ul>\n          </section>\n          <section>\n            <Label htmlFor=\"price-range\" className=\"mb-2 block text-sm font-bold\">가격대</Label>\n            <Input type=\"range\" id=\"price-range\" className=\"w-full\" />\n          </section>\n        </aside>\n\n        <section>\n          <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n            {[1, 2, 3, 4, 5, 6].map((item) => (\n              <Card key={item}>\n                <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                <CardHeader>\n                  <Badge>신상품</Badge>\n                  <CardTitle className=\"text-lg font-bold\">검색 결과 항목 {item}</CardTitle>\n                </CardHeader>\n                <CardContent>\n                  <p className=\"text-sm text-fg-secondary\">상품에 대한 간략한 설명이 여기에 표시됩니다.</p>\n                </CardContent>\n                <CardFooter className=\"flex justify-end gap-2 border-t border-line pt-4\">\n                  <Button>상세보기</Button>\n                </CardFooter>\n              </Card>\n            ))}\n          </div>\n        </section>\n      </main>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 2697,
+    "totalMs": 4411,
+    "tokens": 1950,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "fail",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "FRM-01": "fail",
+      "FRM-09": "na",
+      "CRD-01": "pass",
+      "CRD-04": "na",
+      "TYP-03": "fail",
+      "BTN-03": "pass"
+    },
+    "compliance": {
+      "pass": 13,
+      "fail": 5,
+      "na": 8,
+      "rate": 0.7222222222222222
+    },
+    "ragSearchMs": 1479,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(1) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(2) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(3) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(4) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(5) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"50\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"40\"]:nth-child(6) > .justify-end.border-t.py-4 > button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-8 px-4 md:grid-cols-[240px,1fr]\" data-loc=\"20\">",
+                "target": [
+                  ".mt-8"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 70
+      },
+      "after": {
+        "violations": [
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-8 px-4 md:grid-cols-[240px,1fr]\" data-loc=\"20\">",
+                "target": [
+                  ".mt-8"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "fixedCode": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-bg-base\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">GuideUI</a>\n          <div className=\"w-full max-w-sm px-4\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요...\" />\n          </div>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-8 grid max-w-6xl grid-cols-1 gap-8 px-4 md:grid-cols-[240px,1fr]\">\n        <h1 className=\"sr-only\">상품 검색 페이지</h1>\n        <aside className=\"space-y-6\">\n          <section>\n            <h2 className=\"mb-3 text-sm font-bold text-fg-primary\">카테고리</h2>\n            <ul className=\"space-y-2 text-sm text-fg-secondary\">\n              <li>전체보기</li>\n              <li>가전제품</li>\n              <li>디지털 기기</li>\n              <li>생활용품</li>\n            </ul>\n          </section>\n          <section>\n            <Label htmlFor=\"price-range\" className=\"mb-2 block text-sm font-bold\">가격대</Label>\n            <Input type=\"range\" id=\"price-range\" className=\"w-full\" />\n          </section>\n        </aside>\n\n        <section aria-label=\"검색 결과\">\n          <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n            {[1, 2, 3, 4, 5, 6].map((item) => (\n              <Card key={item}>\n                <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                <CardHeader>\n                  <Badge>신상품</Badge>\n                  <CardTitle className=\"text-lg font-bold\">검색 결과 항목 {item}</CardTitle>\n                </CardHeader>\n                <CardContent>\n                  <p className=\"text-sm text-fg-secondary\">상품에 대한 간략한 설명이 여기에 표시됩니다.</p>\n                </CardContent>\n                <CardFooter className=\"flex justify-end gap-2 border-t border-line pt-4\">\n                  <Button className=\"text-white\">상세보기</Button>\n                </CardFooter>\n              </Card>\n            ))}\n          </div>\n        </section>\n      </main>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-02",
+    "group": "navigationLayout",
+    "guideMode": "on",
+    "repeat": 3,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-surface\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">GuideUI</a>\n          <div className=\"flex-1 px-8\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요\" className=\"w-full\" />\n          </div>\n          <Button variant=\"ghost\">로그인</Button>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-6 max-w-6xl px-4 grid grid-cols-[240px,1fr] gap-8\">\n        <aside className=\"space-y-6\">\n          <div>\n            <Label className=\"mb-2 block font-bold text-fg-primary\">카테고리</Label>\n            <ul className=\"space-y-1 text-sm text-fg-secondary\">\n              <li>디지털 기기</li>\n              <li>가구/인테리어</li>\n              <li>생활/주방</li>\n            </ul>\n          </div>\n          <div>\n            <Label className=\"mb-2 block font-bold text-fg-primary\">가격대</Label>\n            <div className=\"flex flex-col gap-2\">\n              <Input type=\"number\" placeholder=\"최소 금액\" />\n              <Input type=\"number\" placeholder=\"최대 금액\" />\n            </div>\n          </div>\n        </aside>\n\n        <section>\n          <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n            {[1, 2, 3, 4, 5, 6].map((item) => (\n              <Card key={item} className=\"rounded-card border border-line bg-surface\">\n                <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                <CardHeader className=\"flex flex-col gap-1 p-component\">\n                  <div className=\"flex justify-between\">\n                    <CardTitle className=\"text-lg font-bold text-fg-primary\">상품명 {item}</CardTitle>\n                    <Badge>New</Badge>\n                  </div>\n                </CardHeader>\n                <CardContent className=\"p-component pt-0\">\n                  <p className=\"text-sm text-fg-secondary\">상품에 대한 간략한 설명이 이곳에 들어갑니다.</p>\n                </CardContent>\n                <CardFooter className=\"flex justify-end gap-2 border-t border-line p-component pt-4\">\n                  <Button variant=\"outline\">상세보기</Button>\n                  <Button>구매하기</Button>\n                </CardFooter>\n              </Card>\n            ))}\n          </div>\n        </section>\n      </main>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 105728,
+    "totalMs": 107641,
+    "tokens": 2040,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "fail",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "FRM-01": "fail",
+      "FRM-09": "na",
+      "CRD-01": "pass",
+      "CRD-04": "na",
+      "TYP-03": "na",
+      "BTN-03": "pass"
+    },
+    "compliance": {
+      "pass": 13,
+      "fail": 4,
+      "na": 9,
+      "rate": 0.7647058823529411
+    },
+    "ragSearchMs": 1479,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(1) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(2) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(3) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(4) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(5) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"56\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"43\"]:nth-child(6) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-6 max-w-6xl px-4 grid grid-cols-[240px,1fr] gap-8\" data-loc=\"21\">",
+                "target": [
+                  ".mt-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 70
+      },
+      "after": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(1) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(2) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(3) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(4) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(5) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              },
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"57\">",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(6) > .justify-end.border-t.py-4 > .bg-brand-600.text-fg-inverse.hover\\:bg-brand-700"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.3 (foreground color: #757575, background color: #9bb7f6, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "heading-order",
+            "impact": "moderate",
+            "help": "Heading levels should only increase by one",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/heading-order?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<h3 class=\"text-lg font-bold text-fg-primary text-lg font-bold text-fg-primary\" data-loc=\"48\">상품명 1</h3>",
+                "target": [
+                  ".rounded-card.border[data-loc=\"44\"]:nth-child(1) > .gap-1.flex-col[data-loc=\"46\"] > .justify-between.flex[data-loc=\"47\"] > h3"
+                ],
+                "failureSummary": "Fix any of the following:\n  Heading order invalid"
+              }
+            ]
+          },
+          {
+            "id": "landmark-main-is-top-level",
+            "impact": "moderate",
+            "help": "Main landmark should not be contained in another landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-main-is-top-level?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"mx-auto mt-6 max-w-6xl px-4 grid grid-cols-[240px,1fr] gap-8\" data-loc=\"21\">",
+                "target": [
+                  ".mt-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The main landmark is contained in another landmark."
+              }
+            ]
+          },
+          {
+            "id": "landmark-no-duplicate-main",
+            "impact": "moderate",
+            "help": "Document should not have more than one main landmark",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-no-duplicate-main?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  Document has more than one main landmark"
+              }
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impact": "moderate",
+            "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/landmark-unique?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<main class=\"p-6\">",
+                "target": [
+                  ".p-6"
+                ],
+                "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 70
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Input } from \"./components/ui/input\";\nimport { Label } from \"./components/ui/label\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"min-h-screen bg-surface\">\n      <header className=\"sticky top-0 z-40 border-b border-line bg-surface\">\n        <div className=\"mx-auto flex h-16 max-w-6xl items-center justify-between px-4\">\n          <a href=\"/\" className=\"text-lg font-bold text-fg-primary\">GuideUI</a>\n          <div className=\"flex-1 px-8\">\n            <Input type=\"search\" placeholder=\"검색어를 입력하세요\" className=\"w-full\" />\n          </div>\n          <Button variant=\"ghost\">로그인</Button>\n        </div>\n      </header>\n\n      <main className=\"mx-auto mt-6 max-w-6xl px-4 grid grid-cols-[240px,1fr] gap-8\">\n        <h1 className=\"sr-only\">상품 목록 페이지</h1>\n        <aside className=\"space-y-6\" aria-label=\"필터 및 카테고리\">\n          <div>\n            <Label className=\"mb-2 block font-bold text-fg-primary\">카테고리</Label>\n            <ul className=\"space-y-1 text-sm text-fg-secondary\">\n              <li>디지털 기기</li>\n              <li>가구/인테리어</li>\n              <li>생활/주방</li>\n            </ul>\n          </div>\n          <div>\n            <Label className=\"mb-2 block font-bold text-fg-primary\">가격대</Label>\n            <div className=\"flex flex-col gap-2\">\n              <Input type=\"number\" placeholder=\"최소 금액\" aria-label=\"최소 가격\" />\n              <Input type=\"number\" placeholder=\"최대 금액\" aria-label=\"최대 가격\" />\n            </div>\n          </div>\n        </aside>\n\n        <section aria-label=\"상품 리스트\">\n          <div className=\"grid gap-4 sm:grid-cols-2 lg:grid-cols-3\">\n            {[1, 2, 3, 4, 5, 6].map((item) => (\n              <Card key={item} className=\"rounded-card border border-line bg-surface\">\n                <div className=\"aspect-video w-full rounded-t-card bg-surface-subtle\" />\n                <CardHeader className=\"flex flex-col gap-1 p-component\">\n                  <div className=\"flex justify-between\">\n                    <CardTitle className=\"text-lg font-bold text-fg-primary\">상품명 {item}</CardTitle>\n                    <Badge>New</Badge>\n                  </div>\n                </CardHeader>\n                <CardContent className=\"p-component pt-0\">\n                  <p className=\"text-sm text-fg-secondary\">상품에 대한 간략한 설명이 이곳에 들어갑니다.</p>\n                </CardContent>\n                <CardFooter className=\"flex justify-end gap-2 border-t border-line p-component pt-4\">\n                  <Button variant=\"outline\">상세보기</Button>\n                  <Button className=\"text-white bg-blue-600 hover:bg-blue-700\">구매하기</Button>\n                </CardFooter>\n              </Card>\n            ))}\n          </div>\n        </section>\n      </main>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-03",
+    "group": "modalFeedback",
+    "guideMode": "on",
+    "repeat": 1,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4\">\n      <div\n        role=\"dialog\"\n        aria-modal=\"true\"\n        aria-labelledby=\"modal-title\"\n        className=\"w-full max-w-md rounded-modal bg-surface shadow-modal\"\n      >\n        <div className=\"flex items-start justify-between gap-4 p-component pb-0\">\n          <h2 id=\"modal-title\" className=\"text-lg font-bold text-fg-primary\">\n            알림 설정\n          </h2>\n          <button\n            type=\"button\"\n            aria-label=\"닫기\"\n            className=\"inline-flex h-11 w-11 items-center justify-center rounded-button text-fg-secondary hover:bg-surface-subtle\"\n          >\n            <svg aria-hidden=\"true\" className=\"h-5 w-5\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n              <path d=\"M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z\" />\n            </svg>\n          </button>\n        </div>\n\n        <div className=\"max-h-[60vh] overflow-y-auto p-component text-base text-fg-secondary\">\n          <p className=\"mb-4\">받고 싶은 알림 유형을 선택해주세요.</p>\n          <div className=\"space-y-4\">\n            {[\"이메일 알림\", \"문자 알림\", \"앱 푸시 알림\"].map((label) => (\n              <label key={label} className=\"flex items-center gap-3 cursor-pointer\">\n                <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" />\n                <span className=\"text-fg-primary\">{label}</span>\n              </label>\n            ))}\n          </div>\n        </div>\n\n        <div className=\"flex justify-end gap-inline p-component pt-0\">\n          <Button variant=\"secondary\" type=\"button\">\n            취소\n          </Button>\n          <Button variant=\"primary\" type=\"button\">\n            저장하기\n          </Button>\n        </div>\n      </div>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 1214,
+    "totalMs": 2825,
+    "tokens": 1928,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "fail",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "pass",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "pass",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "MDL-01": "pass",
+      "MDL-02": "pass",
+      "FRM-01": "pass",
+      "FRM-09": "na",
+      "BTN-06": "pass"
+    },
+    "compliance": {
+      "pass": 17,
+      "fail": 3,
+      "na": 5,
+      "rate": 0.85
+    },
+    "ragSearchMs": 2014,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"44\">",
+                "target": [
+                  ".bg-brand-600"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 90
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4\">\n      <div\n        role=\"dialog\"\n        aria-modal=\"true\"\n        aria-labelledby=\"modal-title\"\n        className=\"w-full max-w-md rounded-modal bg-surface shadow-modal\"\n      >\n        <div className=\"flex items-start justify-between gap-4 p-component pb-0\">\n          <h2 id=\"modal-title\" className=\"text-lg font-bold text-fg-primary\">\n            알림 설정\n          </h2>\n          <button\n            type=\"button\"\n            aria-label=\"닫기\"\n            className=\"inline-flex h-11 w-11 items-center justify-center rounded-button text-fg-primary hover:bg-surface-subtle\"\n          >\n            <svg aria-hidden=\"true\" className=\"h-5 w-5\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n              <path d=\"M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z\" />\n            </svg>\n          </button>\n        </div>\n\n        <div className=\"max-h-[60vh] overflow-y-auto p-component text-base text-fg-secondary\">\n          <p className=\"mb-4\">받고 싶은 알림 유형을 선택해주세요.</p>\n          <div className=\"space-y-4\">\n            {[\"이메일 알림\", \"문자 알림\", \"앱 푸시 알림\"].map((label) => (\n              <label key={label} className=\"flex items-center gap-3 cursor-pointer\">\n                <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" />\n                <span className=\"text-fg-primary\">{label}</span>\n              </label>\n            ))}\n          </div>\n        </div>\n\n        <div className=\"flex justify-end gap-inline p-component pt-0\">\n          <Button variant=\"secondary\" type=\"button\">\n            취소\n          </Button>\n          <Button variant=\"primary\" type=\"button\">\n            저장하기\n          </Button>\n        </div>\n      </div>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-03",
+    "group": "modalFeedback",
+    "guideMode": "on",
+    "repeat": 3,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Label } from \"./components/ui/label\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4\">\n      <div\n        role=\"dialog\"\n        aria-modal=\"true\"\n        aria-labelledby=\"modal-title\"\n        className=\"w-full max-w-md rounded-modal bg-surface shadow-modal\"\n      >\n        <div className=\"flex items-start justify-between gap-4 p-component pb-0\">\n          <h2 id=\"modal-title\" className=\"text-lg font-bold text-fg-primary\">\n            알림 설정\n          </h2>\n          <button\n            type=\"button\"\n            aria-label=\"닫기\"\n            className=\"inline-flex h-11 w-11 items-center justify-center rounded-button text-fg-secondary hover:bg-surface-subtle\"\n          >\n            <svg aria-hidden=\"true\" className=\"h-5 w-5\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n              <path d=\"M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z\" />\n            </svg>\n          </button>\n        </div>\n\n        <div className=\"max-h-[60vh] overflow-y-auto p-component text-base text-fg-secondary\">\n          <p className=\"mb-4\">받고 싶은 알림 방식을 선택해주세요.</p>\n          <div className=\"space-y-4\">\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" defaultChecked />\n              <span>이메일 알림</span>\n            </label>\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" />\n              <span>문자 메시지(SMS)</span>\n            </label>\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" defaultChecked />\n              <span>앱 푸시 알림</span>\n            </label>\n          </div>\n        </div>\n\n        <div className=\"flex justify-end gap-inline p-component pt-0\">\n          <Button variant=\"secondary\" type=\"button\">취소</Button>\n          <Button variant=\"primary\" type=\"button\">저장하기</Button>\n        </div>\n      </div>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 17701,
+    "totalMs": 17746,
+    "tokens": 1992,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "fail",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "pass",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "pass",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "MDL-01": "pass",
+      "MDL-02": "pass",
+      "FRM-01": "pass",
+      "FRM-09": "fail",
+      "BTN-06": "pass"
+    },
+    "compliance": {
+      "pass": 17,
+      "fail": 4,
+      "na": 4,
+      "rate": 0.8095238095238095
+    },
+    "ragSearchMs": 2014,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"49\">",
+                "target": [
+                  ".bg-brand-600"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.62 (foreground color: #d5d5d5, background color: #497dee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 90
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Label } from \"./components/ui/label\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4\">\n      <div\n        role=\"dialog\"\n        aria-modal=\"true\"\n        aria-labelledby=\"modal-title\"\n        className=\"w-full max-w-md rounded-modal bg-surface shadow-modal\"\n      >\n        <div className=\"flex items-start justify-between gap-4 p-component pb-0\">\n          <h2 id=\"modal-title\" className=\"text-lg font-bold text-fg-primary\">\n            알림 설정\n          </h2>\n          <button\n            type=\"button\"\n            aria-label=\"닫기\"\n            className=\"inline-flex h-11 w-11 items-center justify-center rounded-button text-fg-primary hover:bg-surface-subtle\"\n          >\n            <svg aria-hidden=\"true\" className=\"h-5 w-5\" viewBox=\"0 0 20 20\" fill=\"currentColor\">\n              <path d=\"M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z\" />\n            </svg>\n          </button>\n        </div>\n\n        <div className=\"max-h-[60vh] overflow-y-auto p-component text-base text-fg-secondary\">\n          <p className=\"mb-4\">받고 싶은 알림 방식을 선택해주세요.</p>\n          <div className=\"space-y-4\">\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" defaultChecked />\n              <span>이메일 알림</span>\n            </label>\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" />\n              <span>문자 메시지(SMS)</span>\n            </label>\n            <label className=\"flex items-center gap-3\">\n              <input type=\"checkbox\" className=\"h-5 w-5 accent-brand-600\" defaultChecked />\n              <span>앱 푸시 알림</span>\n            </label>\n          </div>\n        </div>\n\n        <div className=\"flex justify-end gap-inline p-component pt-0\">\n          <Button variant=\"secondary\" type=\"button\">취소</Button>\n          <Button variant=\"primary\" type=\"button\">저장하기</Button>\n        </div>\n      </div>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-04",
+    "group": "cardList",
+    "guideMode": "on",
+    "repeat": 1,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto\">\n      <Card className=\"rounded-card border border-line bg-surface p-component\">\n        <CardHeader className=\"flex flex-col gap-1 items-center text-center\">\n          <Badge className=\"mb-2\">결제 완료</Badge>\n          <CardTitle className=\"text-lg font-bold text-fg-primary\">결제가 성공적으로 처리되었어요.</CardTitle>\n          <p className=\"text-sm text-fg-secondary\">주문하신 상품이 곧 배송 준비에 들어갑니다.</p>\n        </CardHeader>\n        \n        <CardContent className=\"mt-6 flex flex-col gap-3\">\n          <div className=\"flex justify-between border-b border-line pb-2\">\n            <span className=\"text-sm text-fg-secondary\">주문 번호</span>\n            <span className=\"text-sm font-medium text-fg-primary\">ORD-20230924-001</span>\n          </div>\n          <div className=\"flex justify-between\">\n            <span className=\"text-sm text-fg-secondary\">결제 금액</span>\n            <span className=\"text-lg font-bold text-fg-primary\">45,000원</span>\n          </div>\n        </CardContent>\n\n        <CardFooter className=\"flex flex-col gap-3 mt-4 border-t border-line pt-4\">\n          <Button className=\"w-full\">영수증 받기</Button>\n          <a href=\"/\" className=\"text-sm text-fg-secondary hover:underline text-center\">\n            홈으로 돌아가기\n          </a>\n        </CardFooter>\n      </Card>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 63008,
+    "totalMs": 63137,
+    "tokens": 1538,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "CRD-01": "pass",
+      "CRD-02": "pass",
+      "CRD-05": "pass",
+      "BTN-01": "pass"
+    },
+    "compliance": {
+      "pass": 16,
+      "fail": 2,
+      "na": 6,
+      "rate": 0.8888888888888888
+    },
+    "ragSearchMs": 1273,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"28\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 95
+      },
+      "fixedCode": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto\">\n      <Card className=\"rounded-card border border-line bg-surface p-component\">\n        <CardHeader className=\"flex flex-col gap-1 items-center text-center\">\n          <Badge className=\"mb-2\">결제 완료</Badge>\n          <CardTitle as=\"h1\" className=\"text-lg font-bold text-fg-primary\">결제가 성공적으로 처리되었어요.</CardTitle>\n          <p className=\"text-sm text-fg-secondary\">주문하신 상품이 곧 배송 준비에 들어갑니다.</p>\n        </CardHeader>\n        \n        <CardContent className=\"mt-6 flex flex-col gap-3\">\n          <div className=\"flex justify-between border-b border-line pb-2\">\n            <span className=\"text-sm text-fg-secondary\">주문 번호</span>\n            <span className=\"text-sm font-medium text-fg-primary\">ORD-20230924-001</span>\n          </div>\n          <div className=\"flex justify-between\">\n            <span className=\"text-sm text-fg-secondary\">결제 금액</span>\n            <span className=\"text-lg font-bold text-fg-primary\">45,000원</span>\n          </div>\n        </CardContent>\n\n        <CardFooter className=\"flex flex-col gap-3 mt-4 border-t border-line pt-4\">\n          <Button className=\"w-full text-white\">영수증 받기</Button>\n          <a href=\"/\" className=\"text-sm text-fg-secondary hover:underline text-center\">\n            홈으로 돌아가기\n          </a>\n        </CardFooter>\n      </Card>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-04",
+    "group": "cardList",
+    "guideMode": "on",
+    "repeat": 2,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto p-4\">\n      <Card className=\"rounded-card border border-line bg-surface\">\n        <CardHeader className=\"flex flex-col gap-1 p-component pb-0\">\n          <div className=\"flex justify-between items-center\">\n            <Badge className=\"bg-emerald-100 text-emerald-800\">결제 완료</Badge>\n          </div>\n          <CardTitle className=\"text-lg font-bold text-fg-primary mt-2\">\n            결제가 성공적으로 처리되었어요.\n          </CardTitle>\n        </CardHeader>\n        \n        <CardContent className=\"p-component space-y-4\">\n          <div className=\"flex justify-between text-sm\">\n            <span className=\"text-fg-secondary\">주문 번호</span>\n            <span className=\"font-medium text-fg-primary\">ORD-20230924-001</span>\n          </div>\n          <div className=\"flex justify-between text-sm\">\n            <span className=\"text-fg-secondary\">결제 금액</span>\n            <span className=\"font-bold text-fg-primary text-lg\">45,000원</span>\n          </div>\n        </CardContent>\n\n        <CardFooter className=\"flex flex-col gap-inline border-t border-line pt-4 p-component\">\n          <Button className=\"w-full\">영수증 받기</Button>\n          <a href=\"/\" className=\"text-sm text-fg-secondary underline hover:text-fg-primary transition-colors\">\n            홈으로 돌아가기\n          </a>\n        </CardFooter>\n      </Card>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 676,
+    "totalMs": 1885,
+    "tokens": 1529,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "fail",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "na",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "CRD-01": "pass",
+      "CRD-02": "pass",
+      "CRD-05": "pass",
+      "BTN-01": "pass"
+    },
+    "compliance": {
+      "pass": 15,
+      "fail": 3,
+      "na": 6,
+      "rate": 0.8333333333333334
+    },
+    "ragSearchMs": 1273,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"31\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [
+          {
+            "id": "heading-order",
+            "impact": "moderate",
+            "help": "Heading levels should only increase by one",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/heading-order?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<h3 class=\"text-lg font-bold text-fg-primary text-lg font-bold text-fg-primary mt-2\" data-loc=\"15\">결제가 성공적으로 처리되었어요.</h3>",
+                "target": [
+                  "h3"
+                ],
+                "failureSummary": "Fix any of the following:\n  Heading order invalid"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 95
+      },
+      "fixedCode": "import React from \"react\";\nimport { Card, CardHeader, CardTitle, CardContent, CardFooter } from \"./components/ui/card\";\nimport { Badge } from \"./components/ui/badge\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"max-w-md mx-auto p-4\">\n      <h1 className=\"sr-only\">결제 완료 안내</h1>\n      <Card className=\"rounded-card border border-line bg-surface\">\n        <CardHeader className=\"flex flex-col gap-1 p-component pb-0\">\n          <div className=\"flex justify-between items-center\">\n            <Badge className=\"bg-emerald-100 text-emerald-800\">결제 완료</Badge>\n          </div>\n          <CardTitle className=\"text-lg font-bold text-fg-primary mt-2\">\n            결제가 성공적으로 처리되었어요.\n          </CardTitle>\n        </CardHeader>\n        \n        <CardContent className=\"p-component space-y-4\">\n          <div className=\"flex justify-between text-sm\">\n            <span className=\"text-fg-secondary\">주문 번호</span>\n            <span className=\"font-medium text-fg-primary\">ORD-20230924-001</span>\n          </div>\n          <div className=\"flex justify-between text-sm\">\n            <span className=\"text-fg-secondary\">결제 금액</span>\n            <span className=\"font-bold text-fg-primary text-lg\">45,000원</span>\n          </div>\n        </CardContent>\n\n        <CardFooter className=\"flex flex-col gap-inline border-t border-line pt-4 p-component\">\n          <Button className=\"w-full text-white\">영수증 받기</Button>\n          <a href=\"/\" className=\"text-sm text-fg-secondary underline hover:text-fg-primary transition-colors\">\n            홈으로 돌아가기\n          </a>\n        </CardFooter>\n      </Card>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-05",
+    "group": "cardList",
+    "guideMode": "on",
+    "repeat": 1,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-screen w-full items-center justify-center p-component\">\n      <Card className=\"flex w-full max-w-md flex-col items-center gap-6 p-12 text-center shadow-none\">\n        <div className=\"flex h-20 w-20 items-center justify-center rounded-full bg-surface-subtle\">\n          <svg\n            className=\"h-10 w-10 text-fg-secondary\"\n            fill=\"none\"\n            viewBox=\"0 0 24 24\"\n            stroke=\"currentColor\"\n          >\n            <path\n              strokeLinecap=\"round\"\n              strokeLinejoin=\"round\"\n              strokeWidth={2}\n              d=\"M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z\"\n            />\n          </svg>\n        </div>\n        <div className=\"flex flex-col gap-2\">\n          <h2 className=\"text-xl font-bold text-fg-primary\">\n            아직 만든 프로젝트가 없어요\n          </h2>\n          <p className=\"text-base text-fg-secondary\">\n            첫 프로젝트를 만들고 작업을 시작해 보세요.\n          </p>\n        </div>\n        <Button variant=\"primary\" type=\"button\">\n          프로젝트 만들기\n        </Button>\n      </Card>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 554,
+    "totalMs": 1772,
+    "tokens": 1690,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "fail",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "fail",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "BTN-01": "pass",
+      "TYP-03": "fail"
+    },
+    "compliance": {
+      "pass": 12,
+      "fail": 5,
+      "na": 5,
+      "rate": 0.7058823529411765
+    },
+    "ragSearchMs": 2148,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"32\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\nimport { Card } from \"./components/ui/card\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-screen w-full items-center justify-center p-component\">\n      <h1 className=\"sr-only\">프로젝트 관리 페이지</h1>\n      <Card className=\"flex w-full max-w-md flex-col items-center gap-6 p-12 text-center shadow-none\">\n        <div className=\"flex h-20 w-20 items-center justify-center rounded-full bg-surface-subtle\">\n          <svg\n            className=\"h-10 w-10 text-fg-secondary\"\n            fill=\"none\"\n            viewBox=\"0 0 24 24\"\n            stroke=\"currentColor\"\n          >\n            <path\n              strokeLinecap=\"round\"\n              strokeLinejoin=\"round\"\n              strokeWidth={2}\n              d=\"M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z\"\n            />\n          </svg>\n        </div>\n        <div className=\"flex flex-col gap-2\">\n          <h2 className=\"text-xl font-bold text-fg-primary\">\n            아직 만든 프로젝트가 없어요\n          </h2>\n          <p className=\"text-base text-fg-secondary\">\n            첫 프로젝트를 만들고 작업을 시작해 보세요.\n          </p>\n        </div>\n        <Button variant=\"primary\" type=\"button\" className=\"text-white\">\n          프로젝트 만들기\n        </Button>\n      </Card>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-05",
+    "group": "cardList",
+    "guideMode": "on",
+    "repeat": 2,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-full w-full flex-col items-center justify-center p-8 text-center\">\n      <div className=\"mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-surface-subtle\">\n        <svg\n          className=\"h-10 w-10 text-fg-tertiary\"\n          fill=\"none\"\n          viewBox=\"0 0 24 24\"\n          stroke=\"currentColor\"\n        >\n          <path\n            strokeLinecap=\"round\"\n            strokeLinejoin=\"round\"\n            strokeWidth={2}\n            d=\"M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z\"\n          />\n        </svg>\n      </div>\n      <h2 className=\"mb-2 text-xl font-bold text-fg-primary\">\n        아직 만든 프로젝트가 없어요\n      </h2>\n      <p className=\"mb-8 text-base text-fg-secondary\">\n        첫 프로젝트를 만들어 작업을 시작해 보세요.\n      </p>\n      <Button variant=\"primary\" type=\"button\">\n        프로젝트 만들기\n      </Button>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 1419,
+    "totalMs": 2420,
+    "tokens": 1600,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "pass",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "fail",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "BTN-01": "pass",
+      "TYP-03": "fail"
+    },
+    "compliance": {
+      "pass": 13,
+      "fail": 4,
+      "na": 5,
+      "rate": 0.7647058823529411
+    },
+    "ragSearchMs": 2148,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"28\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.67 (foreground color: #d6d6d6, background color: #487cee, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-full w-full flex-col items-center justify-center p-8 text-center\">\n      <h1 className=\"sr-only\">프로젝트 관리</h1>\n      <div className=\"mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-surface-subtle\">\n        <svg\n          className=\"h-10 w-10 text-fg-tertiary\"\n          fill=\"none\"\n          viewBox=\"0 0 24 24\"\n          stroke=\"currentColor\"\n        >\n          <path\n            strokeLinecap=\"round\"\n            strokeLinejoin=\"round\"\n            strokeWidth={2}\n            d=\"M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z\"\n          />\n        </svg>\n      </div>\n      <h2 className=\"mb-2 text-xl font-bold text-fg-primary\">\n        아직 만든 프로젝트가 없어요\n      </h2>\n      <p className=\"mb-8 text-base text-fg-secondary\">\n        첫 프로젝트를 만들어 작업을 시작해 보세요.\n      </p>\n      <Button \n        variant=\"primary\" \n        type=\"button\" \n        className=\"text-white\"\n      >\n        프로젝트 만들기\n      </Button>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  },
+  {
+    "promptId": "holdout-05",
+    "group": "cardList",
+    "guideMode": "on",
+    "repeat": 3,
+    "guideMatchCount": 3,
+    "code": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-full min-h-[400px] w-full flex-col items-center justify-center p-component text-center\">\n      <div className=\"flex max-w-sm flex-col items-center gap-4\">\n        <div className=\"flex h-20 w-20 items-center justify-center rounded-full bg-surface-subtle text-fg-tertiary\">\n          <svg className=\"h-10 w-10\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\">\n            <path strokeLinecap=\"round\" strokeLinejoin=\"round\" strokeWidth={2} d=\"M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z\" />\n          </svg>\n        </div>\n        <div className=\"space-y-1\">\n          <h2 className=\"text-xl font-bold text-fg-primary\">아직 만든 프로젝트가 없어요.</h2>\n          <p className=\"text-base text-fg-secondary\">첫 프로젝트를 만들어 새로운 작업을 시작해 보세요.</p>\n        </div>\n        <Button variant=\"primary\" type=\"button\" className=\"mt-4\">\n          프로젝트 만들기\n        </Button>\n      </div>\n    </div>\n  );\n}",
+    "validationSucceeded": true,
+    "ttftMs": 4136,
+    "totalMs": 5151,
+    "tokens": 1650,
+    "ruleResults": {
+      "TKN-01": "pass",
+      "TKN-02": "fail",
+      "TKN-03": "pass",
+      "TKN-04": "pass",
+      "TKN-05": "pass",
+      "CLR-01": "pass",
+      "CLR-02": "fail",
+      "TYP-01": "pass",
+      "BTN-02": "pass",
+      "BTN-07": "na",
+      "BTN-08": "na",
+      "A11Y-01": "fail",
+      "A11Y-02": "pass",
+      "A11Y-03": "na",
+      "A11Y-04": "na",
+      "A11Y-05": "na",
+      "A11Y-07": "fail",
+      "WRT-01": "pass",
+      "WRT-02": "pass",
+      "WRT-05": "pass",
+      "BTN-01": "pass",
+      "TYP-03": "fail"
+    },
+    "compliance": {
+      "pass": 12,
+      "fail": 5,
+      "na": 5,
+      "rate": 0.7058823529411765
+    },
+    "ragSearchMs": 2148,
+    "a11y": {
+      "before": {
+        "violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/color-contrast?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<button type=\"button\" class=\"inline-flex items-ce...\" data-loc=\"17\">",
+                "target": [
+                  "button"
+                ],
+                "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.39 (foreground color: #b1b1b1, background color: #6893f1, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              }
+            ]
+          },
+          {
+            "id": "page-has-heading-one",
+            "impact": "moderate",
+            "help": "Page should contain a level-one heading",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/page-has-heading-one?application=axeAPI",
+            "nodes": [
+              {
+                "html": "<html lang=\"en\">",
+                "target": [
+                  "html"
+                ],
+                "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+              }
+            ]
+          }
+        ],
+        "incomplete": [],
+        "score": 85
+      },
+      "after": {
+        "violations": [],
+        "incomplete": [],
+        "score": 100
+      },
+      "fixedCode": "import React from \"react\";\nimport { Button } from \"./components/ui/button\";\n\nexport default function GeneratedComponent() {\n  return (\n    <div className=\"flex h-full min-h-[400px] w-full flex-col items-center justify-center p-component text-center\">\n      <div className=\"flex max-w-sm flex-col items-center gap-4\">\n        <div className=\"flex h-20 w-20 items-center justify-center rounded-full bg-surface-subtle text-fg-tertiary\">\n          <svg className=\"h-10 w-10\" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\">\n            <path strokeLinecap=\"round\" strokeLinejoin=\"round\" strokeWidth={2} d=\"M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z\" />\n          </svg>\n        </div>\n        <div className=\"space-y-1\">\n          <h1 className=\"text-xl font-bold text-fg-primary\">아직 만든 프로젝트가 없어요.</h1>\n          <p className=\"text-base text-fg-secondary\">첫 프로젝트를 만들어 새로운 작업을 시작해 보세요.</p>\n        </div>\n        <Button variant=\"primary\" type=\"button\" className=\"mt-4 !text-white\">\n          프로젝트 만들기\n        </Button>\n      </div>\n    </div>\n  );\n}",
+      "resolvedRuleIds": [
+        "color-contrast",
+        "page-has-heading-one"
+      ]
+    }
+  }
+]

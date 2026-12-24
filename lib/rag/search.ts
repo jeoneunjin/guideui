@@ -24,6 +24,12 @@ export type GuideSearchResult = {
 export const GUIDELINE_INJECTION_MATCH_THRESHOLD = 0.5
 export const GUIDE_SEARCH_MATCH_THRESHOLD = 0.65
 
+// #66 개선 1사이클: 베이스라인 실측(eval/results/)에서 가이드 주입(on) 모드의 TTFT가
+// off 대비 7배 이상 느려지는 것을 발견 — 청크 5개를 통째로 시스템 프롬프트에 넣다
+// 보니 입력 토큰이 커진 탓(841→2,279 토큰). top-k를 줄여서 지연시간 대비 준수율이
+// 얼마나 유지되는지 측정하기 위해 5 → 3으로 낮춤.
+export const GUIDELINE_INJECTION_MATCH_COUNT = 3
+
 // match_guide_chunks(supabase/migrations/20261110084132_match_guide_chunks.sql)를 호출해
 // 질의와 가장 유사한 청크를 찾는다. service-role 클라이언트로만 호출(guide_chunks는 RLS로
 // anon/authenticated 접근이 막혀있음, #39 참고) — 호출부가 guideSetId를 넘겨야 하고
