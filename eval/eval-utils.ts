@@ -16,6 +16,13 @@ export interface RunEvalOptions {
   split?: PromptSplit
   modes?: GuideMode[]
   repeats?: number
+  // on 모드에서 가이드 주입 시 쓸 top-k 후보들. 여러 개를 주면 같은 (prompt, repeat)
+  // 안에서 번갈아(interleave) 호출해서, 외부 LLM API의 시간대별 지연 변동이 두 값
+  // 사이의 비교를 왜곡하지 않게 한다(#66 — 베이스라인과 top-k=3 재측정을 다른 시간대에
+  // 따로 돌렸더니 TTFT가 오히려 느려져서 "줄였더니 느려졌다"처럼 보였는데, 실제로는
+  // Gemini 무료 티어 자체의 시간대별 혼잡도 차이였을 가능성이 커 발견한 문제).
+  // 기본값은 lib/rag/search.ts의 GUIDELINE_INJECTION_MATCH_COUNT 하나뿐(기존 동작과 동일).
+  matchCounts?: number[]
 }
 
 interface PromptFollowUp {
@@ -51,6 +58,13 @@ export function parseCliArgs(argv: string[]): RunEvalOptions {
     if (key === 'repeats' && value) {
       const n = Number(value)
       if (Number.isInteger(n) && n > 0) options.repeats = n
+    }
+    if (key === 'matchCounts' && value) {
+      const counts = value
+        .split(',')
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0)
+      if (counts.length > 0) options.matchCounts = counts
     }
   }
   return options

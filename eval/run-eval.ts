@@ -4,9 +4,12 @@
  *
  * LLM_PROVIDER=gemini npm run eval:run
  * LLM_PROVIDER=gemini npm run eval:run -- --split=holdout --modes=on
+ * LLM_PROVIDER=gemini npm run eval:run -- --modes=on --matchCounts=3,5
  *
  * --split=tuning|holdout (기본 tuning), --modes=off,on(기본) 또는 off|on 단독,
- * --repeats=N(기본 3).
+ * --repeats=N(기본 3), --matchCounts=3,5(기본 lib/rag/search.ts의
+ * GUIDELINE_INJECTION_MATCH_COUNT 하나 — 여러 개를 주면 같은 repeat 안에서 번갈아
+ * 호출해 시간대별 API 지연 변동과 top-k 효과를 분리해서 비교할 수 있다).
  */
 try {
   process.loadEnvFile('.env.local')
@@ -53,6 +56,9 @@ export interface RunRecord extends TurnResult {
   guideMode: GuideMode
   repeat: number
   followUp?: TurnResult
+  // mode==='on'일 때만 의미 있음 — 어떤 top-k로 가이드를 검색했는지(#66, matchCounts
+  // 옵션으로 여러 값을 비교할 때 구분용).
+  guideMatchCount?: number
 }
 
 // 지정한 split(기본 tuning)의 프롬프트 전부 × modes(기본 off/on) × repeats(기본 3회)
@@ -88,13 +94,13 @@ export async function runEval(options: RunEvalOptions = {}): Promise<RunRecord[]
     return { result, ms: Date.now() - start }
   }
 
-  async function fetchGuidelines(query: string): Promise<GuideSearchResult[]> {
+  async function fetchGuidelines(query: string, matchCount: number): Promise<GuideSearchResult[]> {
     try {
       const supabase = createSupabaseAdminClient()
       if (!supabase) return []
       const guideSetId = await findDemoGuideSetId(supabase)
       if (!guideSetId) return []
-      return await searchGuideChunks(supabase, guideSetId, query, GUIDELINE_INJECTION_MATCH_COUNT, GUIDELINE_INJECTION_MATCH_THRESHOLD)
+      return await searchGuideChunks(supabase, guideSetId, query, matchCount, GUIDELINE_INJECTION_MATCH_THRESHOLD)
     } catch (error) {
       console.error('가이드 검색 실패:', error)
       return []
@@ -159,50 +165,80 @@ export async function runEval(options: RunEvalOptions = {}): Promise<RunRecord[]
   const globalRuleIds = data.scoring.globalRuleIds
   const prompts = filterPromptsBySplit(data.prompts, split)
 
-  const total = prompts.length * modes.length * REPEATS
+  // on 모드에서 쓸 top-k 후보들 — 여러 개면 같은 repeat 안에서 번갈아 호출해서, 외부
+  // LLM API의 시간대별 지연 변동이 두 값 사이의 비교를 왜곡하지 않게 한다(#66 — 베이스
+  //라인과 top-k=3 재측정을 서로 다른 시간대에 따로 돌렸다가 "줄였더니 오히려 느려짐"
+  // 처럼 보이는 결과를 겪고 나서 추가함 — 실제로는 시간대별 API 혼잡도 차이였을
+  // 가능성이 큼, 조건을 interleave해야 공정한 비교가 됨).
+  const matchCounts = options.matchCounts ?? [GUIDELINE_INJECTION_MATCH_COUNT]
+  const total = prompts.length * REPEATS * modes.reduce((sum, mode) => sum + (mode === 'on' ? matchCounts.length : 1), 0)
   let done = 0
   const records: RunRecord[] = []
 
   for (const prompt of prompts) {
     for (const mode of modes) {
-      // 같은 질의 텍스트는 임베딩이 결정적이라 매 repeat마다 다시 검색할 이유가 없다 —
-      // (prompt, mode) 조합당 한 번만 검색해서 3회 반복에 재사용한다(API 호출 절약).
-      // 검색에 걸린 시간(ragSearchMs)은 재사용 대상인 결과와 별개로 매 repeat 레코드에
-      // 그대로 기록한다 — 실제 사용자는 매번 이만큼 기다리는 게 맞기 때문.
-      const { result: guidelines, ms: ragSearchMs } =
-        mode === 'on' ? await timed(() => fetchGuidelines(prompt.prompt)) : { result: [], ms: 0 }
-      const { result: followUpGuidelines, ms: followUpRagSearchMs } =
-        prompt.followUp && mode === 'on' ? await timed(() => fetchGuidelines(prompt.followUp!.prompt)) : { result: [], ms: 0 }
+      const matchCountsForMode = mode === 'on' ? matchCounts : [undefined]
+
+      // (prompt, mode, matchCount) 조합당 한 번만 검색해서 반복에 재사용한다(API 호출
+      // 절약). 검색에 걸린 시간(ragSearchMs)은 재사용 대상인 결과와 별개로 매 repeat
+      // 레코드에 그대로 기록한다 — 실제 사용자는 매번 이만큼 기다리는 게 맞기 때문.
+      const guidelineCache = new Map<number | undefined, { guidelines: GuideSearchResult[]; ragSearchMs: number }>()
+      const followUpGuidelineCache = new Map<number | undefined, { guidelines: GuideSearchResult[]; ragSearchMs: number }>()
+      for (const mc of matchCountsForMode) {
+        if (mode !== 'on' || mc === undefined) {
+          guidelineCache.set(mc, { guidelines: [], ragSearchMs: 0 })
+          followUpGuidelineCache.set(mc, { guidelines: [], ragSearchMs: 0 })
+          continue
+        }
+        const { result: guidelines, ms: ragSearchMs } = await timed(() => fetchGuidelines(prompt.prompt, mc))
+        guidelineCache.set(mc, { guidelines, ragSearchMs })
+        if (prompt.followUp) {
+          const { result: followUpGuidelines, ms: followUpRagSearchMs } = await timed(() =>
+            fetchGuidelines(prompt.followUp!.prompt, mc),
+          )
+          followUpGuidelineCache.set(mc, { guidelines: followUpGuidelines, ragSearchMs: followUpRagSearchMs })
+        } else {
+          followUpGuidelineCache.set(mc, { guidelines: [], ragSearchMs: 0 })
+        }
+      }
 
       for (let repeat = 1; repeat <= REPEATS; repeat++) {
-        done++
-        console.log(`[${done}/${total}] ${prompt.id} ${mode}#${repeat}`)
+        // matchCount가 여러 개면 같은 repeat 안에서 번갈아 호출한다 — 조건 A/B가 시간상
+        // 바로 붙어 있어야 공정한 비교가 된다.
+        for (const mc of matchCountsForMode) {
+          done++
+          const label = mc !== undefined ? `${mode}(k=${mc})` : mode
+          console.log(`[${done}/${total}] ${prompt.id} ${label}#${repeat}`)
 
-        try {
-          const system = buildGenerateSystemPrompt({ guidelines })
-          const turn = await runTurn(system, prompt.prompt, targetRuleIds(globalRuleIds, prompt.ruleIds), ragSearchMs)
+          try {
+            const { guidelines, ragSearchMs } = guidelineCache.get(mc)!
+            const system = buildGenerateSystemPrompt({ guidelines })
+            const turn = await runTurn(system, prompt.prompt, targetRuleIds(globalRuleIds, prompt.ruleIds), ragSearchMs)
 
-          const record: RunRecord = {
-            promptId: prompt.id,
-            group: prompt.group,
-            guideMode: mode,
-            repeat,
-            ...turn,
+            const record: RunRecord = {
+              promptId: prompt.id,
+              group: prompt.group,
+              guideMode: mode,
+              repeat,
+              guideMatchCount: mc,
+              ...turn,
+            }
+
+            if (prompt.followUp) {
+              const { guidelines: followUpGuidelines, ragSearchMs: followUpRagSearchMs } = followUpGuidelineCache.get(mc)!
+              const followUpSystem = buildGenerateSystemPrompt({ currentCode: turn.code, guidelines: followUpGuidelines })
+              record.followUp = await runTurn(
+                followUpSystem,
+                prompt.followUp.prompt,
+                targetRuleIds(globalRuleIds, prompt.ruleIds, prompt.followUp.ruleIds),
+                followUpRagSearchMs,
+              )
+            }
+
+            records.push(record)
+          } catch (error) {
+            console.error(`  실패: ${error instanceof Error ? error.message : String(error)}`)
           }
-
-          if (prompt.followUp) {
-            const followUpSystem = buildGenerateSystemPrompt({ currentCode: turn.code, guidelines: followUpGuidelines })
-            record.followUp = await runTurn(
-              followUpSystem,
-              prompt.followUp.prompt,
-              targetRuleIds(globalRuleIds, prompt.ruleIds, prompt.followUp.ruleIds),
-              followUpRagSearchMs,
-            )
-          }
-
-          records.push(record)
-        } catch (error) {
-          console.error(`  실패: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
     }

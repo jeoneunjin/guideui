@@ -66,11 +66,24 @@ describe('parseCliArgs', () => {
     expect(parseCliArgs(['--repeats=1.5'])).toEqual({})
   })
 
+  it('--matchCounts=3처럼 단일 값을 파싱한다', () => {
+    expect(parseCliArgs(['--matchCounts=3'])).toEqual({ matchCounts: [3] })
+  })
+
+  it('--matchCounts=3,5처럼 콤마로 여러 값을 파싱한다', () => {
+    expect(parseCliArgs(['--matchCounts=3,5'])).toEqual({ matchCounts: [3, 5] })
+  })
+
+  it('0 이하이거나 숫자가 아닌 matchCounts 항목은 걸러낸다', () => {
+    expect(parseCliArgs(['--matchCounts=3,0,abc,5'])).toEqual({ matchCounts: [3, 5] })
+  })
+
   it('여러 플래그를 동시에 파싱한다', () => {
-    expect(parseCliArgs(['--split=holdout', '--modes=on', '--repeats=1'])).toEqual({
+    expect(parseCliArgs(['--split=holdout', '--modes=on', '--repeats=1', '--matchCounts=3,5'])).toEqual({
       split: 'holdout',
       modes: ['on'],
       repeats: 1,
+      matchCounts: [3, 5],
     })
   })
 })
