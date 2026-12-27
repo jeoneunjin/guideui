@@ -27,7 +27,7 @@ const MARKDOWN_COMPONENTS: Components = {
   code: (props) => <code className="bg-surface-muted px-1 font-mono text-xs" {...props} />,
 }
 
-export function Chat() {
+export function Chat({ initialPrompt }: { initialPrompt?: string }) {
   const requestId = useId()
   const messages = useWorkspaceStore((s) => s.messages)
   const addMessage = useWorkspaceStore((s) => s.addMessage)
@@ -45,7 +45,7 @@ export function Chat() {
   const saveMessage = useSaveMessage()
   const saveVersion = useSaveVersion()
   const queryClient = useQueryClient()
-  const [requestText, setRequestText] = useState('')
+  const [requestText, setRequestText] = useState(initialPrompt ?? '')
   const [streamingText, setStreamingText] = useState('')
   const [openSource, setOpenSource] = useState<GuidelineSource | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)

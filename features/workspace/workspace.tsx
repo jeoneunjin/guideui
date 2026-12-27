@@ -14,9 +14,11 @@ import type { RestoredSession } from '@/features/workspace/restore-session'
 export function Workspace({
   initialState = 'done',
   initialSession = null,
+  initialPrompt,
 }: {
   initialState?: string
   initialSession?: RestoredSession | null
+  initialPrompt?: string
 }) {
   const hydrateSession = useWorkspaceStore((s) => s.hydrateSession)
   useA11yResultListener()
@@ -25,6 +27,11 @@ export function Workspace({
     hasHydratedRef.current = true
     hydrateSession(initialSession)
   }
+  // 복원된 세션이 있으면(재방문자) 쿼리파라미터로 들어온 예시 프롬프트는 무시한다 —
+  // 이미 진행 중인 대화가 있는데 엉뚱한 예시가 입력창에 끼어들면 안 되므로. 자동
+  // 전송은 하지 않고 요청 입력창의 초기값으로만 채워서, 보낼지 말지는 방문자가
+  // 직접 정하게 한다.
+  const demoPrompt = initialSession ? undefined : initialPrompt
   const state = ['streaming', 'done', 'fixed'].includes(initialState) ? initialState : 'done'
   const [tab, setTab] = useState<'코드'|'Diff'|'버전'>('코드')
   const [mobileTab, setMobileTab] = useState<'채팅'|'코드'|'미리보기'>('채팅')
@@ -37,5 +44,5 @@ export function Workspace({
   useEffect(() => {
     if (lineJumpRequest) setMobileTab('코드')
   }, [lineJumpRequest])
-  return <AppShell activeNav="워크스페이스"><div data-state={state} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden"><div className="flex border-b border-line bg-surface lg:hidden" role="tablist" aria-label="워크스페이스 보기">{(['채팅','코드','미리보기'] as const).map((x)=><button type="button" key={x} role="tab" aria-selected={mobileTab===x} aria-controls={`mobile-panel-${x}`} onClick={()=>setMobileTab(x)} className={cn('flex-1 py-3 text-sm',mobileTab===x?'border-b-2 border-brand-600 font-medium text-fg-brand':'text-fg-secondary')}>{x}</button>)}</div><div id={`mobile-panel-${mobileTab}`} role="tabpanel" aria-label={`${mobileTab} 패널`} className="min-h-0 min-w-0 flex-1 overflow-hidden lg:hidden">{mobileTab==='채팅'?<Chat/>:mobileTab==='코드'?<Editor {...{tab,setTab,streaming}}/>:<Preview streaming={streaming}/>}</div><ResizablePanelGroup orientation="horizontal" className="hidden min-h-0 min-w-0 flex-1 overflow-hidden lg:flex"><ResizablePanel defaultSize="20.3%" minSize="20%" className="min-w-0"><Chat/></ResizablePanel><ResizableHandle/><ResizablePanel defaultSize="55.4%" minSize="42%" className="min-w-0"><Editor {...{tab,setTab,streaming}}/></ResizablePanel><ResizableHandle/><ResizablePanel defaultSize="24.3%" minSize="24%" className="min-w-0"><Preview streaming={streaming}/></ResizablePanel></ResizablePanelGroup></div></AppShell>
+  return <AppShell activeNav="워크스페이스"><div data-state={state} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden"><div className="flex border-b border-line bg-surface lg:hidden" role="tablist" aria-label="워크스페이스 보기">{(['채팅','코드','미리보기'] as const).map((x)=><button type="button" key={x} role="tab" aria-selected={mobileTab===x} aria-controls={`mobile-panel-${x}`} onClick={()=>setMobileTab(x)} className={cn('flex-1 py-3 text-sm',mobileTab===x?'border-b-2 border-brand-600 font-medium text-fg-brand':'text-fg-secondary')}>{x}</button>)}</div><div id={`mobile-panel-${mobileTab}`} role="tabpanel" aria-label={`${mobileTab} 패널`} className="min-h-0 min-w-0 flex-1 overflow-hidden lg:hidden">{mobileTab==='채팅'?<Chat initialPrompt={demoPrompt}/>:mobileTab==='코드'?<Editor {...{tab,setTab,streaming}}/>:<Preview streaming={streaming}/>}</div><ResizablePanelGroup orientation="horizontal" className="hidden min-h-0 min-w-0 flex-1 overflow-hidden lg:flex"><ResizablePanel defaultSize="20.3%" minSize="20%" className="min-w-0"><Chat initialPrompt={demoPrompt}/></ResizablePanel><ResizableHandle/><ResizablePanel defaultSize="55.4%" minSize="42%" className="min-w-0"><Editor {...{tab,setTab,streaming}}/></ResizablePanel><ResizableHandle/><ResizablePanel defaultSize="24.3%" minSize="24%" className="min-w-0"><Preview streaming={streaming}/></ResizablePanel></ResizablePanelGroup></div></AppShell>
 }
