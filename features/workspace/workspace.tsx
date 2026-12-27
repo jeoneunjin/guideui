@@ -14,16 +14,22 @@ import type { RestoredSession } from '@/features/workspace/restore-session'
 export function Workspace({
   initialState = 'done',
   initialSession = null,
+  initialPrompt,
 }: {
   initialState?: string
   initialSession?: RestoredSession | null
+  initialPrompt?: string
 }) {
   const hydrateSession = useWorkspaceStore((s) => s.hydrateSession)
+  const setPendingPrompt = useWorkspaceStore((s) => s.setPendingPrompt)
   useA11yResultListener()
   const hasHydratedRef = useRef(false)
   if (!hasHydratedRef.current) {
     hasHydratedRef.current = true
     hydrateSession(initialSession)
+    // 복원된 세션이 있으면(재방문자) 쿼리파라미터로 들어온 예시 프롬프트를 무시한다 —
+    // 이미 진행 중인 대화에 엉뚱한 프롬프트가 끼어들면 안 되므로.
+    if (initialPrompt && !initialSession) setPendingPrompt(initialPrompt)
   }
   const state = ['streaming', 'done', 'fixed'].includes(initialState) ? initialState : 'done'
   const [tab, setTab] = useState<'코드'|'Diff'|'버전'>('코드')

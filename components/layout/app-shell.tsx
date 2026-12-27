@@ -16,7 +16,7 @@ export function AppShell({ activeNav = '워크스페이스', children }: { activ
   const setGuideEnabled = useGuidePreferenceStore((s) => s.setGuideEnabled)
   const [mobileOpen, setMobileOpen] = useState(false)
   const navItems: { label: NavItem; href: string }[] = [
-    { label: '워크스페이스', href: '/' },
+    { label: '워크스페이스', href: '/workspace' },
     { label: '가이드 관리', href: '/guides' },
     { label: '가이드 검색', href: '/search' },
   ]

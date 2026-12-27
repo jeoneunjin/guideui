@@ -72,4 +72,14 @@ describe('workspace-store 세션/버전 상태', () => {
     expect(state.sessionId).toBeNull()
     expect(state.latestVersion).toBe(0)
   })
+
+  it('pendingPrompt 기본값은 null이고 setPendingPrompt로 설정·소비할 수 있다', () => {
+    expect(useWorkspaceStore.getState().pendingPrompt).toBeNull()
+
+    useWorkspaceStore.getState().setPendingPrompt('로그인 폼 만들어줘')
+    expect(useWorkspaceStore.getState().pendingPrompt).toBe('로그인 폼 만들어줘')
+
+    useWorkspaceStore.getState().setPendingPrompt(null)
+    expect(useWorkspaceStore.getState().pendingPrompt).toBeNull()
+  })
 })

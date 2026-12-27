@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, ChevronRight, FileText, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { AppShell } from '@/components/layout/app-shell'
@@ -30,6 +31,7 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
   const isMockState = requestedState === 'empty' || requestedState === 'uploading' || requestedState === 'default'
   const mockState = isMockState ? requestedState : 'default'
 
+  const router = useRouter()
   const [selectedChunk, setSelectedChunk] = useState<Doc | null>(null)
   const [deleteDoc, setDeleteDoc] = useState<Doc | null>(null)
   const [liveMessage, setLiveMessage] = useState('')
@@ -150,7 +152,7 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
         )}
       ><FileText aria-hidden="true" className="size-6 text-fg-muted" /><span className="text-base font-medium">Markdown(.md) 파일을 끌어다 놓거나 선택해 주세요</span><span className="text-sm text-fg-muted">파일당 1MB 이하 · 헤딩(#, ##) 기준으로 나눠 저장해요</span><input ref={fileRef} id="guide-file" type="file" accept=".md,text/markdown" multiple className="peer sr-only" onChange={(event) => handleFiles(event.target.files)} /></label></section>
 
-      {showEmptyState && <section className="flex flex-col gap-3 border border-line bg-surface p-6" aria-labelledby="empty-title"><h2 id="empty-title" className="text-base font-bold">아직 올린 가이드가 없어요.</h2><p className="text-sm text-fg-secondary">샘플 가이드로 먼저 체험해 보거나 팀 문서를 올려 주세요.</p><Button type="button" variant="outline" className="w-fit">샘플 불러오기</Button></section>}
+      {showEmptyState && <section className="flex flex-col gap-3 border border-line bg-surface p-6" aria-labelledby="empty-title"><h2 id="empty-title" className="text-base font-bold">아직 올린 가이드가 없어요.</h2><p className="text-sm text-fg-secondary">샘플 가이드로 먼저 체험해 보거나 팀 문서를 올려 주세요.</p><Button type="button" variant="outline" className="w-fit" onClick={() => router.push('/workspace')}>샘플 불러오기</Button></section>}
 
       {activeDocs.length > 0 && <section className="overflow-hidden rounded-card border border-line bg-surface" aria-labelledby="documents-title"><div className="flex items-center justify-between border-b border-line px-4 py-4"><h2 id="documents-title" className="text-base font-bold">문서 {activeDocs.length}개</h2><div aria-live="polite" className="text-sm text-fg-secondary">{liveMessage}</div></div>{uploading && <div className="flex items-center gap-3 border-b border-line px-4 py-3"><Progress aria-label="업로드 진행률" value={64} className="max-w-xs" /><span className="text-sm text-fg-secondary">업로드 중 64%</span></div>}
         <Table className="hidden md:table"><TableHeader><TableRow><TableHead>문서</TableHead><TableHead>상태</TableHead><TableHead>청크</TableHead><TableHead>규칙</TableHead><TableHead>마지막 수정</TableHead><TableHead><span className="sr-only">작업</span></TableHead></TableRow></TableHeader><TableBody>{activeDocs.map((doc) => <DocumentRow key={doc.id} doc={doc} onChunk={() => setSelectedChunk(doc)} onRetry={() => { setRetryTarget(doc); fileRef.current?.click() }} onDelete={() => setDeleteDoc(doc)} />)}</TableBody></Table>
