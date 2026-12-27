@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { streamText } from 'ai'
 import { after } from 'next/server'
-import { logUsage } from '@/lib/usage-log'
+import { recordAttempt, finalizeUsage } from '@/lib/usage-log'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { getCached, setCached } from '@/lib/request-cache'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
 import { searchGuideChunks, GUIDELINE_INJECTION_MATCH_THRESHOLD, GUIDELINE_INJECTION_MATCH_COUNT } from '@/lib/rag/search'
@@ -12,7 +14,18 @@ vi.mock('next/server', async (importOriginal) => {
   const actual = await importOriginal<typeof import('next/server')>()
   return { ...actual, after: vi.fn((cb: () => void) => cb()) }
 })
-vi.mock('@/lib/usage-log', () => ({ logUsage: vi.fn() }))
+vi.mock('@/lib/usage-log', () => ({
+  recordAttempt: vi.fn(),
+  finalizeUsage: vi.fn(),
+  getClientIp: vi.fn(() => null),
+  hashIp: vi.fn((ip: string) => `hashed-${ip}`),
+}))
+vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: vi.fn() }))
+vi.mock('@/lib/request-cache', () => ({
+  buildCacheKey: vi.fn(() => 'cache-key'),
+  getCached: vi.fn(),
+  setCached: vi.fn(),
+}))
 vi.mock('@/lib/supabase/admin', () => ({ createSupabaseAdminClient: vi.fn() }))
 vi.mock('@/lib/rag/demo-guide-set', () => ({ findDemoGuideSetId: vi.fn() }))
 vi.mock('@/lib/rag/search', async (importOriginal) => {
@@ -22,7 +35,11 @@ vi.mock('@/lib/rag/search', async (importOriginal) => {
 
 const mockStreamText = vi.mocked(streamText)
 const mockAfter = vi.mocked(after)
-const mockLogUsage = vi.mocked(logUsage)
+const mockRecordAttempt = vi.mocked(recordAttempt)
+const mockFinalizeUsage = vi.mocked(finalizeUsage)
+const mockCheckRateLimit = vi.mocked(checkRateLimit)
+const mockGetCached = vi.mocked(getCached)
+const mockSetCached = vi.mocked(setCached)
 const mockCreateSupabaseAdminClient = vi.mocked(createSupabaseAdminClient)
 const mockFindDemoGuideSetId = vi.mocked(findDemoGuideSetId)
 const mockSearchGuideChunks = vi.mocked(searchGuideChunks)
@@ -63,7 +80,11 @@ describe('POST /api/chat', () => {
   beforeEach(() => {
     mockStreamText.mockReset()
     mockAfter.mockClear()
-    mockLogUsage.mockClear()
+    mockRecordAttempt.mockReset().mockResolvedValue('attempt-1')
+    mockFinalizeUsage.mockReset().mockResolvedValue(undefined)
+    mockCheckRateLimit.mockReset().mockResolvedValue({ allowed: true })
+    mockGetCached.mockReset().mockReturnValue(null)
+    mockSetCached.mockReset()
     mockCreateSupabaseAdminClient.mockReset()
     mockFindDemoGuideSetId.mockReset()
     mockSearchGuideChunks.mockReset()
@@ -81,7 +102,8 @@ describe('POST /api/chat', () => {
     expect(await res.text()).toBe(VALID_CODE)
     expect(mockStreamText).toHaveBeenCalledTimes(1)
     expect(mockAfter).toHaveBeenCalledTimes(1)
-    expect(mockLogUsage).toHaveBeenCalledWith(expect.objectContaining({ tokens: 30 }))
+    expect(mockFinalizeUsage).toHaveBeenCalledWith('attempt-1', expect.objectContaining({ tokens: 30 }))
+    expect(mockSetCached).toHaveBeenCalledWith('cache-key', expect.objectContaining({ text: VALID_CODE }))
   })
 
   it('1차는 위반, 2차는 통과하면 한 번만 재생성하고 2차 응답을 스트리밍 반환한다', async () => {
@@ -94,7 +116,7 @@ describe('POST /api/chat', () => {
     expect(await res.text()).toBe(VALID_CODE)
     expect(mockStreamText).toHaveBeenCalledTimes(2)
     // 1차·2차 모두 실제 토큰을 쓰므로 합산돼야 함(30 + 30)
-    expect(mockLogUsage).toHaveBeenCalledWith(expect.objectContaining({ tokens: 60 }))
+    expect(mockFinalizeUsage).toHaveBeenCalledWith('attempt-1', expect.objectContaining({ tokens: 60 }))
   })
 
   it('1차·2차 모두 위반하면 422와 사유를 반환한다', async () => {
@@ -109,7 +131,7 @@ describe('POST /api/chat', () => {
       reason: 'disallowed-import',
     })
     expect(mockStreamText).toHaveBeenCalledTimes(2)
-    expect(mockLogUsage).toHaveBeenCalledWith(expect.objectContaining({ tokens: 60 }))
+    expect(mockFinalizeUsage).toHaveBeenCalledWith('attempt-1', expect.objectContaining({ tokens: 60 }))
   })
 
   it('메시지가 10개보다 많으면 최근 10개만 모델에 보낸다', async () => {
@@ -125,6 +147,54 @@ describe('POST /api/chat', () => {
     const sentMessages = mockStreamText.mock.calls[0][0].messages
     expect(sentMessages).toHaveLength(10)
     expect(sentMessages).toEqual(messages.slice(-10))
+  })
+
+  describe('호출 제한·캐시·입력 상한 (#67)', () => {
+    it('캐시 히트면 모델을 부르지 않고 캐시된 응답을 즉시 반환한다', async () => {
+      mockGetCached.mockReturnValue({ text: VALID_CODE, guidelineSources: [] })
+
+      const res = await POST(request({ messages: [{ role: 'user', content: '버튼 만들어줘' }] }))
+
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe(VALID_CODE)
+      expect(mockStreamText).not.toHaveBeenCalled()
+      expect(mockCheckRateLimit).not.toHaveBeenCalled()
+      expect(mockRecordAttempt).not.toHaveBeenCalled()
+    })
+
+    it('호출 제한에 걸리면 429와 안내 메시지를 반환하고 모델을 부르지 않는다', async () => {
+      mockCheckRateLimit.mockResolvedValue({ allowed: false, message: '오늘 사용 가능한 횟수를 다 썼어요. 내일 다시 시도해 주세요.' })
+
+      const res = await POST(request({ messages: [{ role: 'user', content: '버튼 만들어줘' }] }))
+
+      expect(res.status).toBe(429)
+      expect(await res.json()).toEqual({ error: '오늘 사용 가능한 횟수를 다 썼어요. 내일 다시 시도해 주세요.' })
+      expect(mockStreamText).not.toHaveBeenCalled()
+    })
+
+    it('입력이 너무 길면 413을 반환하고 모델을 부르지 않는다', async () => {
+      const hugeCode = 'a'.repeat(100_000)
+
+      const res = await POST(request({ messages: [{ role: 'user', content: '버튼 만들어줘' }], currentCode: hugeCode }))
+
+      expect(res.status).toBe(413)
+      expect(mockStreamText).not.toHaveBeenCalled()
+      expect(mockCheckRateLimit).toHaveBeenCalled()
+    })
+
+    it('X-Session-Id 헤더를 checkRateLimit·recordAttempt에 그대로 전달한다', async () => {
+      mockResponseOnce(VALID_CODE)
+      const req = new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: { 'X-Session-Id': 'session-1' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: '버튼 만들어줘' }] }),
+      })
+
+      await POST(req)
+
+      expect(mockCheckRateLimit).toHaveBeenCalledWith(expect.anything(), '/api/chat', 'session-1')
+      expect(mockRecordAttempt).toHaveBeenCalledWith(expect.anything(), '/api/chat', 'session-1')
+    })
   })
 
   describe('guideEnabled 토글', () => {

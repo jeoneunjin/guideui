@@ -82,10 +82,14 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   자동으로 `mock`이 되고 Supabase 관련 기능은 전부 조용히 스킵됨 — **RAG·생성·접근성
   관련 PR의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만 쓰고, 실동작
   검증은 항상 로컬 + 실제 Supabase·Gemini로 한다.**
-- **STAGE 10에서 할 일(이미 정해둔 것)**: (a) 위 키들을 Vercel에 등록, (b) 등록 후
-  `eval/measure-a11y.ts`의 `EVAL_BASE_URL`을 배포 주소로 바꿔 TTFT·전체 응답
-  시간만 소규모로 재측정(콜드 스타트·네트워크 경로가 로컬과 달라서) — 준수율·
-  접근성 숫자는 코드가 안 바뀌면 로컬 측정 그대로 최종 수치로 써도 됨.
+- **#67 호출 제한·비용 통제 완료**(IP 해시 일일 한도 + (IP,세션) 보조 한도,
+  입력 토큰 상한, 동일 요청 캐시 — `lib/rate-limit.ts`). 의도적으로 분산 IP
+  봇/VPN 로테이션은 안 막음(스코프 밖, 위협 모델은 그 파일 주석과
+  `docs/stage-history.md` STAGE 10 참고). **그래서 아래 키 등록은 이제 해도
+  안전함** — 다음 할 일은 (a) 키 등록, (b) 등록 후 `eval/measure-a11y.ts`의
+  `EVAL_BASE_URL`을 배포 주소로 바꿔 TTFT·전체 응답 시간만 소규모로
+  재측정(콜드 스타트·네트워크 경로가 로컬과 달라서) — 준수율·접근성 숫자는
+  코드가 안 바뀌면 로컬 측정 그대로 최종 수치로 써도 됨.
 - **후속 과제로 남은 것(우선순위 낮음, 별도 이슈로 만들 것)**:
   - 모바일 뷰포트 접근성 검사, 삭제 확인 모달류 접근성 검사(#15에서 범위 밖으로 뺌).
   - `eval/rules.ts`와 `sample-guide/README.md`의 규칙 레지스트리를 메타데이터
@@ -96,4 +100,4 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
 
-다음 단계: STAGE 10(안정화·배포).
+다음 단계: STAGE 10(안정화·배포) — 키 등록부터.

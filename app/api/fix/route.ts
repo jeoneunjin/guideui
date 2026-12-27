@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { generateText, type UserContent } from 'ai'
 import { z } from 'zod'
 import { getGenerationModel } from '@/lib/llm'
@@ -7,9 +7,14 @@ import { fetchImageSafely } from '@/lib/safe-image-fetch'
 import { extractCode } from '@/lib/code/extract-code'
 import { validateImports } from '@/lib/code/validate-imports'
 import { ALLOWED_IMPORT_SOURCES } from '@/lib/code/allowed-imports'
+import { recordAttempt, finalizeUsage, getClientIp, hashIp } from '@/lib/usage-log'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { buildCacheKey, getCached, setCached } from '@/lib/request-cache'
+import { estimateTokenCount } from '@/lib/rag/chunk'
 
 // 지연시간·payload 크기가 무한정 늘어나지 않게 요청당 비전 분석 이미지 개수를 제한한다.
 const MAX_VISION_IMAGES = 3
+const MAX_INPUT_TOKENS = 12000 // 비용 통제(#67) — 모델 호출 전에 끊어서 API 비용이 안 듦
 
 const ViolationNodeSchema = z.object({
   html: z.string(),
@@ -44,6 +49,25 @@ export async function POST(req: Request) {
   }
 
   const { code, violations } = parsed.data
+  const sessionId = req.headers.get('x-session-id')
+  const ip = getClientIp(req)
+  const ipHash = ip ? hashIp(ip) : null
+
+  const cacheKey = buildCacheKey(ipHash, '/api/fix', body)
+  const cached = getCached<string>(cacheKey)
+  if (cached) return NextResponse.json({ code: cached })
+
+  const rateLimitResult = await checkRateLimit(req, '/api/fix', sessionId)
+  if (!rateLimitResult.allowed) {
+    return NextResponse.json({ error: rateLimitResult.message }, { status: 429 })
+  }
+
+  const inputTokens = estimateTokenCount(code + JSON.stringify(violations))
+  if (inputTokens > MAX_INPUT_TOKENS) {
+    return NextResponse.json({ error: '요청이 너무 길어요. 코드를 줄이거나 선택한 위반 수를 줄여 주세요.' }, { status: 413 })
+  }
+
+  const attemptId = await recordAttempt(req, '/api/fix', sessionId)
 
   // image-alt 위반에서 실제 fetch 가능한 이미지가 있으면 비전 모델이 직접 보고 alt를
   // 쓰게 한다(#61) — 안전 검증(SSRF 방어)은 fetchImageSafely가 전담, 실패하면 null이라
@@ -76,10 +100,11 @@ export async function POST(req: Request) {
         messages: [{ role: 'user', content: initialUserContent }, ...extra],
         abortSignal: req.signal,
       })
-      return result.text
+      const tokens = (result.usage.inputTokens ?? 0) + (result.usage.outputTokens ?? 0)
+      return { text: result.text, tokens }
     }
 
-    let text = await callModel()
+    let { text, tokens: totalTokens } = await callModel()
     let result = validateImports(extractCode(text))
 
     if (!result.valid) {
@@ -87,21 +112,27 @@ export async function POST(req: Request) {
         result.reason === 'disallowed-import'
           ? `방금 생성한 코드가 허용되지 않은 import를 사용했어요: ${result.disallowed.join(', ')}. ${ALLOWED_IMPORT_SOURCES.join(', ')} 중에서만 import해서 다시 수정해 주세요.`
           : '방금 생성한 코드에 문법 오류가 있어요. 다시 수정해 주세요.'
-      text = await callModel([
+      const retry = await callModel([
         { role: 'assistant', content: text },
         { role: 'user', content: feedback },
       ])
+      text = retry.text
+      totalTokens += retry.tokens
       result = validateImports(extractCode(text))
     }
 
     if (!result.valid) {
+      after(() => finalizeUsage(attemptId, { ttftMs: 0, tokens: totalTokens }))
       return NextResponse.json(
         { error: '허용되지 않은 코드가 반복 생성됐어요. 다시 시도해 주세요.', reason: result.reason },
         { status: 422 },
       )
     }
 
-    return NextResponse.json({ code: extractCode(text) })
+    after(() => finalizeUsage(attemptId, { ttftMs: 0, tokens: totalTokens }))
+    const fixedCode = extractCode(text)
+    setCached(cacheKey, fixedCode)
+    return NextResponse.json({ code: fixedCode })
   } catch (error) {
     if (req.signal.aborted) {
       return new Response(null, { status: 204 })

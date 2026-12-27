@@ -125,6 +125,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
   const requestLineJump = useWorkspaceStore((s) => s.requestLineJump)
   const setCode = useWorkspaceStore((s) => s.setCode)
   const incrementVersion = useWorkspaceStore((s) => s.incrementVersion)
+  const sessionId = useWorkspaceStore((s) => s.sessionId)
   const status = useWorkspaceStore((s) => s.status)
   const dispatch = useWorkspaceStore((s) => s.dispatch)
   const { ensureSessionId } = useEnsureSession()
@@ -248,7 +249,10 @@ export function Preview({ streaming }: { streaming: boolean }) {
     try {
       const res = await fetch('/api/fix', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
+        },
         body: JSON.stringify({ code, violations: selectedViolations }),
       })
       if (!res.ok) {

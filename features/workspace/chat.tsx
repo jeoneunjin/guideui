@@ -34,6 +34,7 @@ export function Chat() {
   const editorCode = useWorkspaceStore((s) => s.editorCode)
   const setCode = useWorkspaceStore((s) => s.setCode)
   const setEditorCode = useWorkspaceStore((s) => s.setEditorCode)
+  const sessionId = useWorkspaceStore((s) => s.sessionId)
   const status = useWorkspaceStore((s) => s.status)
   const dispatch = useWorkspaceStore((s) => s.dispatch)
   const requestError = useWorkspaceStore((s) => s.requestError)
@@ -114,7 +115,10 @@ export function Chat() {
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
+        },
         body: JSON.stringify({ messages: messagesToSend, currentCode: codeBeforeStream, guideEnabled }),
         signal: controller.signal,
       })
