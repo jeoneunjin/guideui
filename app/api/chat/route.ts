@@ -6,7 +6,10 @@ import { buildGenerateSystemPrompt } from '@/lib/generate-prompt'
 import { extractCode } from '@/lib/code/extract-code'
 import { validateImports } from '@/lib/code/validate-imports'
 import { ALLOWED_IMPORT_SOURCES } from '@/lib/code/allowed-imports'
-import { logUsage } from '@/lib/usage-log'
+import { recordAttempt, finalizeUsage, getClientIp, hashIp } from '@/lib/usage-log'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { buildCacheKey, getCached, setCached } from '@/lib/request-cache'
+import { estimateTokenCount } from '@/lib/rag/chunk'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
 import {
@@ -15,9 +18,12 @@ import {
   GUIDELINE_INJECTION_MATCH_COUNT,
   type GuideSearchResult,
 } from '@/lib/rag/search'
-import { toGuidelineSources, GUIDELINE_SOURCES_HEADER } from '@/lib/rag/guideline-sources'
+import { toGuidelineSources, GUIDELINE_SOURCES_HEADER, type GuidelineSource } from '@/lib/rag/guideline-sources'
 
 const MAX_HISTORY_MESSAGES = 10 // 최근 5턴(사용자+어시스턴트) 정도만 모델에 보냄
+const MAX_INPUT_TOKENS = 12000 // 비용 통제(#67) — 모델 호출 전에 끊어서 API 비용이 안 듦
+
+type CachedChatResponse = { text: string; guidelineSources: GuidelineSource[] }
 
 function toChunkedStream(text: string, signal: AbortSignal): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder()
@@ -31,6 +37,15 @@ function toChunkedStream(text: string, signal: AbortSignal): ReadableStream<Uint
         await new Promise((resolve) => setTimeout(resolve, DELAY_MS))
       }
       controller.close()
+    },
+  })
+}
+
+function toChatResponse({ text, guidelineSources }: CachedChatResponse, signal: AbortSignal): Response {
+  return new Response(toChunkedStream(text, signal), {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      [GUIDELINE_SOURCES_HEADER]: Buffer.from(JSON.stringify(guidelineSources), 'utf-8').toString('base64'),
     },
   })
 }
@@ -75,8 +90,28 @@ export async function POST(req: Request) {
   }
 
   const { messages, currentCode, guideEnabled } = parsed.data
+  const sessionId = req.headers.get('x-session-id')
+  const ip = getClientIp(req)
+  const ipHash = ip ? hashIp(ip) : null
+
+  const cacheKey = buildCacheKey(ipHash, '/api/chat', body)
+  const cached = getCached<CachedChatResponse>(cacheKey)
+  if (cached) return toChatResponse(cached, req.signal)
+
+  const rateLimitResult = await checkRateLimit(req, '/api/chat', sessionId)
+  if (!rateLimitResult.allowed) {
+    return NextResponse.json({ error: rateLimitResult.message }, { status: 429 })
+  }
+
+  const recentMessages = messages.slice(-MAX_HISTORY_MESSAGES)
+  const inputTokens = estimateTokenCount(recentMessages.map((m) => m.content).join('\n') + (currentCode ?? ''))
+  if (inputTokens > MAX_INPUT_TOKENS) {
+    return NextResponse.json({ error: '요청이 너무 길어요. 코드를 줄이거나 새 대화로 시작해 주세요.' }, { status: 413 })
+  }
+
+  const attemptId = await recordAttempt(req, '/api/chat', sessionId)
+
   try {
-    const recentMessages = messages.slice(-MAX_HISTORY_MESSAGES)
     const guidelines = guideEnabled ? await fetchGuidelines(recentMessages.at(-1)!.content) : []
     const guidelineSources = toGuidelineSources(guidelines)
     async function callModel(extra: { role: 'assistant' | 'user'; content: string }[] = []) {
@@ -116,20 +151,16 @@ export async function POST(req: Request) {
     }
 
     if (!result.valid) {
-      after(() => logUsage({ req, ttftMs, tokens: totalTokens }))
+      after(() => finalizeUsage(attemptId, { ttftMs, tokens: totalTokens }))
       return NextResponse.json(
         { error: '허용되지 않은 코드가 반복 생성됐어요. 다시 시도해 주세요.', reason: result.reason },
         { status: 422 },
       )
     }
 
-    after(() => logUsage({ req, ttftMs, tokens: totalTokens }))
-    return new Response(toChunkedStream(text, req.signal), {
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        [GUIDELINE_SOURCES_HEADER]: Buffer.from(JSON.stringify(guidelineSources), 'utf-8').toString('base64'),
-      },
-    })
+    after(() => finalizeUsage(attemptId, { ttftMs, tokens: totalTokens }))
+    setCached(cacheKey, { text, guidelineSources })
+    return toChatResponse({ text, guidelineSources }, req.signal)
   } catch (error) {
     if (req.signal.aborted) {
       return new Response(null, { status: 204 })
