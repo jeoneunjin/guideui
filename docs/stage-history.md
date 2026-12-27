@@ -1172,3 +1172,51 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   던지도록 mock), 타임아웃은 `REQUEST_TIMEOUT_MS`를 2초로 잠깐 낮추고
   `window.fetch`를 가로채 응답을 영원히 지연시켜서 생성·수정 둘 다 타임아웃
   메시지가 정확히 뜨는 것까지 브라우저로 직접 확인 후 45초로 원복.
+
+- **#70 보안 점검(키, 업로드 제한, 보안 헤더) 완료.** PDF 네 가지 요구사항 중
+  셋은 코드를 추적해서 확인만 하고 끝냄: API 키 서버 전용 사용(`lib/env.ts`를
+  import하는 파일을 전부 추적해 `'use client'` 컴포넌트가 닿는 경로가 없음을
+  직접 확인), 업로드 크기·형식 제한(`guideFileSchema`가 이미 클라이언트·서버
+  양쪽에서 1MB·`.md` 검증 중), 사용자 입력·문서 내용 로깅 최소화(서버
+  `console.error` 전부를 grep해서 고정 문자열+`error` 객체뿐임을 확인). 실제로
+  비어있던 건 보안 헤더뿐이라 이게 이 이슈의 전부였다.
+
+  **CSP를 짜기 전에 실제 네트워크 요청부터 찍어봄**: `@monaco-editor/react`는
+  로더 설정을 커스터마이징한 적이 없어서 기본값대로 **최상위 페이지에서 직접**
+  `cdn.jsdelivr.net`에서 Monaco 번들을 받아온다(`script-src`에 빠지면 에디터
+  자체가 안 뜸). Sandpack 미리보기는 **크로스오리진 iframe**
+  (`https://2-19-8-sandpack.codesandbox.io`, 버전 따라 서브도메인 바뀜 →
+  `*.codesandbox.io`로 허용)으로 따로 뜨는데, 그 iframe 안에서 쓰는
+  `cdn.jsdelivr.net`(axe-core)·`cdn.tailwindcss.com`(Tailwind CDN)은 **iframe
+  자신의 문서**에 적용되는 거라 우리 쪽 CSP와 무관(동일 출처 정책상 자식
+  iframe 문서에 부모 CSP가 안 걸림) — `frame-src`만 그 출처를 허용하면 됨.
+  브라우저가 Supabase에 직접 접속(#35~39)하므로 `connect-src`에도 필요.
+
+  **계획대로 Report-Only → 위반 확인 → enforce 전환**을 했는데도 한 번에
+  안 끝남: Report-Only 단계에선 실제로 아무것도 안 막으니 당연히 콘솔에
+  위반이 하나도 안 떴고(허위 안전 신호), **enforce로 바꾼 순간** Monaco
+  에디터가 "Loading..."에서 영원히 멈추고 콘솔에 "Expected a request ID to
+  be defined for the document via self.__next_r. This is a bug in Next.js."
+  라는 엉뚱해 보이는 에러가 떴다. 여러 겹의 디버깅(수동으로 같은 스크립트
+  URL을 직접 주입해보니 CSP 자체는 안 막고 있었음, 프로덕션 빌드로도
+  재현됨, 심지어 방치된 중복 dev 서버 프로세스 때문에 한 번은 엉뚱한 포트를
+  디버깅하기도 함) 끝에 원인을 찾음: Next.js(App Router)는 자기 하이드레이션
+  인라인 `<script>`의 nonce를 **응답이 아니라 "요청" 헤더**의
+  `Content-Security-Policy`에서 직접 읽는다(`node_modules/next/dist/server/
+  app-render/get-script-nonce-from-header.js`로 직접 확인) — `next.config.mjs`의
+  정적 `headers()`는 응답 헤더만 건드리니 요청 쪽엔 CSP가 전혀 없었고, 그래서
+  nonce 추출이 매번 실패해 Next 자신의 하이드레이션 스크립트가 아예 안 돎.
+  `script-src`에 `'unsafe-inline'`을 넣는 손쉬운 우회 대신, `proxy.ts`
+  (미들웨어)에서 매 요청 `crypto.getRandomValues`로 nonce를 만들어 **요청과
+  응답 양쪽에 같은 값으로** CSP를 싣는 방식(`lib/csp.ts`)으로 제대로
+  고쳤다 — Next 공식 문서가 권장하는 패턴 그대로. 덤으로 발견한 사실: 개발
+  모드의 React는 콜스택 재구성 같은 디버깅 기능에 `eval()`을 쓰는데(공식
+  문서상 프로덕션에선 절대 안 씀) `NODE_ENV !== 'production'`일 때만
+  `'unsafe-eval'`을 넣어 운영 정책 자체는 그대로 유지하면서 로컬 개발 경험만
+  깨끗하게 만들었다.
+
+  검증: Report-Only/enforce 전환 양쪽 다 실제 생성·Monaco 에디터·Sandpack
+  미리보기·접근성 검사·수정하기·가이드 업로드·검색까지 브라우저로 직접
+  돌면서 콘솔에 CSP 위반이 없는지 확인했고, `npm run dev`(개발)·`npm run
+  build && npm start`(프로덕션) 둘 다에서 재확인함(프로덕션에
+  `'unsafe-eval'`이 안 들어가는 것도 직접 헤더로 확인).
