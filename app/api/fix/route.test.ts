@@ -203,5 +203,19 @@ describe('POST /api/fix', () => {
       expect(mockCheckRateLimit).toHaveBeenCalledWith(expect.anything(), '/api/fix', 'session-1')
       expect(mockRecordAttempt).toHaveBeenCalledWith(expect.anything(), '/api/fix', 'session-1')
     })
+
+    it('예상 못 한 예외가 터지면 내부 메시지 대신 고정 문구로 500을 반환한다', async () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockGenerateText.mockImplementationOnce(() => {
+        throw new Error('ECONNREFUSED: internal gemini sdk detail')
+      })
+
+      const res = await POST(request({ code: 'export default function X() {}', violations: [VIOLATION] }))
+
+      expect(res.status).toBe(500)
+      expect(await res.json()).toEqual({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' })
+      expect(consoleErrorSpy).toHaveBeenCalled()
+      consoleErrorSpy.mockRestore()
+    })
   })
 })

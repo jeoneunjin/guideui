@@ -75,25 +75,15 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
 파일이 아니라 필요할 때 직접 읽는 파일).
 
 **지금 당장 알아야 할 것**:
-- **#67 호출 제한·비용 통제 완료**(IP 해시 일일 한도 + (IP,세션) 보조 한도,
-  입력 토큰 상한, 동일 요청 캐시 — `lib/rate-limit.ts`). 의도적으로 분산 IP
-  봇/VPN 로테이션은 안 막음(스코프 밖, 위협 모델은 그 파일 주석과
-  `docs/stage-history.md` STAGE 10 참고).
-- **Vercel에 API 키 등록 완료(2026-12-27)**: `GOOGLE_GENERATIVE_AI_API_KEY`,
-  `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_*`,
-  **`LLM_PROVIDER=gemini`**(이것도 같이 등록해야 함 — 안 하면 다른 키가 다 있어도
-  기본값 `mock`으로 동작함, 처음 등록할 때 빠뜨렸다가 재등록함) 전부 Production+Preview에
-  등록됨. 실제 `guideui.vercel.app`에서 Gemini 응답·Supabase 사용량 기록 둘 다
-  직접 호출해서 확인 완료(테스트로 남긴 `usage_logs` 더미 행은 삭제함). 이제
-  **Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니, 기존처럼 "프리뷰는
-  스모크 테스트만, 실동작은 로컬"로 나눠서 볼 필요 없이 프리뷰에서도 실동작 확인
-  가능**.
-- **#149 배포 환경 레이턴시 재측정 완료**: `eval/measure-deployed-latency.ts`(신규,
-  `EVAL_BASE_URL`로 로컬/배포 전환)로 holdout 5개 기준 실측 — 로컬 ttft
-  2,104ms/total 2,479ms, 배포 ttft 5,593ms/total 7,240ms(약 2.7배, 콜드
-  스타트+네트워크 경로 추정, 여전히 10초 안쪽이라 데모 용도로 허용 범위).
-  준수율·접근성 숫자는 코드가 안 바뀌어서 로컬 측정 그대로 최종 수치로 사용.
-  상세는 `docs/stage-history.md` STAGE 10 참고.
+- **STAGE 10 진행 상황(#67~#69 완료)**: 호출 제한·비용 통제(#67,
+  `lib/rate-limit.ts`), Vercel API 키 등록 완료(`LLM_PROVIDER=gemini`도 꼭
+  같이 등록해야 함 — 안 하면 다른 키가 있어도 `mock`으로 동작, 한 번
+  빠뜨렸던 적 있음) + 배포 환경 레이턴시 재측정(#149, 배포가 로컬보다 약
+  2.7배 느리지만 10초 안쪽), 데모 모드 진입 흐름(#68, 랜딩 "바로 체험하기"→
+  `/workspace` 입력창에 예시 프롬프트 미리 채우기, 자동 전송은 안 함), 에러
+  UX 타임아웃·서버 에러 메시지 정제(#69). **이제 Vercel 프리뷰/프로덕션도
+  실제 Supabase·Gemini로 동작하니 프리뷰에서도 실동작 확인 가능.** 상세
+  설계 이유·검증 과정은 `docs/stage-history.md` STAGE 10 참고.
 - **후속 과제로 남은 것(우선순위 낮음, 별도 이슈로 만들 것)**:
   - 모바일 뷰포트 접근성 검사, 삭제 확인 모달류 접근성 검사(#15에서 범위 밖으로 뺌).
   - `eval/rules.ts`와 `sample-guide/README.md`의 규칙 레지스트리를 메타데이터
@@ -104,4 +94,4 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
 
-다음 단계: STAGE 10(안정화·배포) — 키 등록부터.
+다음 단계: STAGE 10(안정화·배포) — #70(보안 점검)부터.

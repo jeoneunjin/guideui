@@ -195,6 +195,20 @@ describe('POST /api/chat', () => {
       expect(mockCheckRateLimit).toHaveBeenCalledWith(expect.anything(), '/api/chat', 'session-1')
       expect(mockRecordAttempt).toHaveBeenCalledWith(expect.anything(), '/api/chat', 'session-1')
     })
+
+    it('예상 못 한 예외가 터지면 내부 메시지 대신 고정 문구로 500을 반환한다', async () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      mockStreamText.mockImplementationOnce(() => {
+        throw new Error('ECONNREFUSED: internal gemini sdk detail')
+      })
+
+      const res = await POST(request({ messages: [{ role: 'user', content: '버튼 만들어줘' }] }))
+
+      expect(res.status).toBe(500)
+      expect(await res.json()).toEqual({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' })
+      expect(consoleErrorSpy).toHaveBeenCalled()
+      consoleErrorSpy.mockRestore()
+    })
   })
 
   describe('guideEnabled 토글', () => {
