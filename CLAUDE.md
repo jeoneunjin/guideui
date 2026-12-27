@@ -88,10 +88,12 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   **Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니, 기존처럼 "프리뷰는
   스모크 테스트만, 실동작은 로컬"로 나눠서 볼 필요 없이 프리뷰에서도 실동작 확인
   가능**.
-- **STAGE 10 다음 할 일**: 키 등록이 끝났으니 `eval/measure-a11y.ts`의
-  `EVAL_BASE_URL`을 배포 주소로 바꿔 TTFT·전체 응답 시간만 소규모로
-  재측정(콜드 스타트·네트워크 경로가 로컬과 달라서) — 준수율·접근성 숫자는
-  코드가 안 바뀌면 로컬 측정 그대로 최종 수치로 써도 됨.
+- **#149 배포 환경 레이턴시 재측정 완료**: `eval/measure-deployed-latency.ts`(신규,
+  `EVAL_BASE_URL`로 로컬/배포 전환)로 holdout 5개 기준 실측 — 로컬 ttft
+  2,104ms/total 2,479ms, 배포 ttft 5,593ms/total 7,240ms(약 2.7배, 콜드
+  스타트+네트워크 경로 추정, 여전히 10초 안쪽이라 데모 용도로 허용 범위).
+  준수율·접근성 숫자는 코드가 안 바뀌어서 로컬 측정 그대로 최종 수치로 사용.
+  상세는 `docs/stage-history.md` STAGE 10 참고.
 - **후속 과제로 남은 것(우선순위 낮음, 별도 이슈로 만들 것)**:
   - 모바일 뷰포트 접근성 검사, 삭제 확인 모달류 접근성 검사(#15에서 범위 밖으로 뺌).
   - `eval/rules.ts`와 `sample-guide/README.md`의 규칙 레지스트리를 메타데이터
