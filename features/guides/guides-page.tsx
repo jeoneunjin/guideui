@@ -61,6 +61,7 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
   const activeDocs = isMockState ? (mockState === 'empty' ? [] : docList) : realDocs
   const uploading = isMockState && mockState === 'uploading'
   const showEmptyState = isMockState ? mockState === 'empty' : !documentsQuery.isLoading && realDocs.length === 0
+  const showLoadingState = !isMockState && documentsQuery.isLoading
 
   const chunksQuery = useGuideChunks(!isMockState && selectedChunk ? selectedChunk.id : null)
   const chunkPreviewRows = useMemo(() => {
@@ -135,7 +136,7 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
   return <AppShell activeNav="가이드 관리">
     <div data-state={mockState}
  className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <PageHeader title="가이드 관리" description="컴포넌트를 생성할 때 참고할 디자인 가이드 문서를 관리해요." actions={<><span className="text-sm text-fg-secondary">Sample DS · 문서 {activeDocs.length}개</span><Button type="button" className="bg-brand-600 text-fg-inverse hover:bg-brand-600/90" onClick={() => fileRef.current?.click()}><Upload aria-hidden="true" data-icon="inline-start" />문서 올리기</Button></>} />
+      <PageHeader title="가이드 관리" description="컴포넌트를 생성할 때 참고할 디자인 가이드 문서를 관리해요. 지금 보이는 Sample DS는 GuideUI가 기본으로 제공하는 예시 가이드예요." actions={<><span className="text-sm text-fg-secondary">Sample DS · 문서 {activeDocs.length}개</span><Button type="button" className="bg-brand-600 text-fg-inverse hover:bg-brand-600/90" onClick={() => fileRef.current?.click()}><Upload aria-hidden="true" data-icon="inline-start" />문서 올리기</Button></>} />
 
       <section aria-labelledby="upload-title" className="flex flex-col gap-3"><h2 id="upload-title" className="sr-only">가이드 문서 올리기</h2><label
         htmlFor="guide-file"
@@ -151,6 +152,8 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
           isDraggingOver && 'border-brand-600 bg-brand-50',
         )}
       ><FileText aria-hidden="true" className="size-6 text-fg-muted" /><span className="text-base font-medium">Markdown(.md) 파일을 끌어다 놓거나 선택해 주세요</span><span className="text-sm text-fg-muted">파일당 1MB 이하 · 헤딩(#, ##) 기준으로 나눠 저장해요</span><input ref={fileRef} id="guide-file" type="file" accept=".md,text/markdown" multiple className="peer sr-only" onChange={(event) => handleFiles(event.target.files)} /></label></section>
+
+      {showLoadingState && <section className="flex items-center gap-2 border border-line bg-surface p-6 text-sm text-fg-secondary" aria-live="polite"><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />문서를 불러오고 있어요.</section>}
 
       {showEmptyState && <section className="flex flex-col gap-3 border border-line bg-surface p-6" aria-labelledby="empty-title"><h2 id="empty-title" className="text-base font-bold">아직 올린 가이드가 없어요.</h2><p className="text-sm text-fg-secondary">샘플 가이드로 먼저 체험해 보거나 팀 문서를 올려 주세요.</p><Button type="button" variant="outline" className="w-fit" onClick={() => router.push('/workspace')}>샘플 불러오기</Button></section>}
 
