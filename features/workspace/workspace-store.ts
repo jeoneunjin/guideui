@@ -34,8 +34,6 @@ interface WorkspaceState {
   resetA11yResult: () => void
   lineJumpRequest: { line: number } | null
   requestLineJump: (line: number) => void
-  pendingPrompt: string | null
-  setPendingPrompt: (prompt: string | null) => void
 }
 
 const INITIAL_CODE = defaultCode.join('\n')
@@ -93,6 +91,4 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   lineJumpRequest: null,
   // 매번 새 객체를 넣어서, 같은 줄을 연달아 클릭해도 구독하는 쪽의 effect가 다시 돈다.
   requestLineJump: (line) => set({ lineJumpRequest: { line } }),
-  pendingPrompt: null,
-  setPendingPrompt: (prompt) => set({ pendingPrompt: prompt }),
 }))

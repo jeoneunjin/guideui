@@ -27,7 +27,7 @@ const MARKDOWN_COMPONENTS: Components = {
   code: (props) => <code className="bg-surface-muted px-1 font-mono text-xs" {...props} />,
 }
 
-export function Chat() {
+export function Chat({ initialPrompt }: { initialPrompt?: string }) {
   const requestId = useId()
   const messages = useWorkspaceStore((s) => s.messages)
   const addMessage = useWorkspaceStore((s) => s.addMessage)
@@ -45,7 +45,7 @@ export function Chat() {
   const saveMessage = useSaveMessage()
   const saveVersion = useSaveVersion()
   const queryClient = useQueryClient()
-  const [requestText, setRequestText] = useState('')
+  const [requestText, setRequestText] = useState(initialPrompt ?? '')
   const [streamingText, setStreamingText] = useState('')
   const [openSource, setOpenSource] = useState<GuidelineSource | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -76,16 +76,6 @@ export function Chat() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isLoading])
-
-  // 랜딩 페이지의 "바로 체험하기"로 들어오면 예시 프롬프트를 자동으로 보낸다(#68).
-  // Chat은 모바일/데스크톱 레이아웃용으로 두 인스턴스가 동시에 마운트되므로, 전역
-  // store에서 직접 읽고 바로 비워서(동기적으로 연달아 실행) 한쪽만 전송하게 한다.
-  useEffect(() => {
-    const prompt = useWorkspaceStore.getState().pendingPrompt
-    if (!prompt) return
-    useWorkspaceStore.getState().setPendingPrompt(null)
-    handleSend(prompt)
-  }, [])
 
   async function persistUserMessage(content: string) {
     try {
