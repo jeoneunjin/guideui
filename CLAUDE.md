@@ -75,18 +75,20 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
 파일이 아니라 필요할 때 직접 읽는 파일).
 
 **지금 당장 알아야 할 것**:
-- **Vercel 배포본은 아직 API 키가 없다**: `GOOGLE_GENERATIVE_AI_API_KEY`,
-  `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_*` 전부
-  Vercel에 미등록(의도적으로 STAGE 10까지 미룸 — RLS는 #39에서 이미 적용 완료라
-  등록 자체는 안전함, 아직 안 했을 뿐). 그래서 Vercel 프리뷰/프로덕션은 `LLM_PROVIDER`가
-  자동으로 `mock`이 되고 Supabase 관련 기능은 전부 조용히 스킵됨 — **RAG·생성·접근성
-  관련 PR의 Vercel 프리뷰는 빌드·콘솔 에러 확인용 스모크 테스트로만 쓰고, 실동작
-  검증은 항상 로컬 + 실제 Supabase·Gemini로 한다.**
 - **#67 호출 제한·비용 통제 완료**(IP 해시 일일 한도 + (IP,세션) 보조 한도,
   입력 토큰 상한, 동일 요청 캐시 — `lib/rate-limit.ts`). 의도적으로 분산 IP
   봇/VPN 로테이션은 안 막음(스코프 밖, 위협 모델은 그 파일 주석과
-  `docs/stage-history.md` STAGE 10 참고). **그래서 아래 키 등록은 이제 해도
-  안전함** — 다음 할 일은 (a) 키 등록, (b) 등록 후 `eval/measure-a11y.ts`의
+  `docs/stage-history.md` STAGE 10 참고).
+- **Vercel에 API 키 등록 완료(2026-12-27)**: `GOOGLE_GENERATIVE_AI_API_KEY`,
+  `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_*`,
+  **`LLM_PROVIDER=gemini`**(이것도 같이 등록해야 함 — 안 하면 다른 키가 다 있어도
+  기본값 `mock`으로 동작함, 처음 등록할 때 빠뜨렸다가 재등록함) 전부 Production+Preview에
+  등록됨. 실제 `guideui.vercel.app`에서 Gemini 응답·Supabase 사용량 기록 둘 다
+  직접 호출해서 확인 완료(테스트로 남긴 `usage_logs` 더미 행은 삭제함). 이제
+  **Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니, 기존처럼 "프리뷰는
+  스모크 테스트만, 실동작은 로컬"로 나눠서 볼 필요 없이 프리뷰에서도 실동작 확인
+  가능**.
+- **STAGE 10 다음 할 일**: 키 등록이 끝났으니 `eval/measure-a11y.ts`의
   `EVAL_BASE_URL`을 배포 주소로 바꿔 TTFT·전체 응답 시간만 소규모로
   재측정(콜드 스타트·네트워크 경로가 로컬과 달라서) — 준수율·접근성 숫자는
   코드가 안 바뀌면 로컬 측정 그대로 최종 수치로 써도 됨.
