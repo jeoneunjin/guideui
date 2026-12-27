@@ -5,7 +5,7 @@ import { env } from '@/lib/env'
 
 export async function updateAnonymousSession(request: NextRequest) {
   if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return NextResponse.next()
+    return NextResponse.next({ request })
   }
 
   let response = NextResponse.next({ request })
