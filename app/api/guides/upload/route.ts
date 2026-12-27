@@ -96,7 +96,7 @@ export async function POST(req: Request) {
       modified: new Date().toISOString(),
     })
   } catch (error) {
-    const message = error instanceof Error ? error.message : '가이드 문서를 저장하지 못했어요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('POST /api/guides/upload 처리 실패:', error)
+    return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }

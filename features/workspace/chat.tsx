@@ -11,6 +11,7 @@ import { extractCode } from '@/lib/code/extract-code'
 import { extractPartialCode } from '@/lib/code/extract-partial-code'
 import { decodeGuidelineSources, GUIDELINE_SOURCES_HEADER, type GuidelineSource } from '@/lib/rag/guideline-sources'
 import { useGuidePreferenceStore } from '@/lib/guide-preference-store'
+import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout'
 import { useWorkspaceStore, type ChatMessage } from './workspace-store'
 import { useEnsureSession } from './use-ensure-session'
 import { useSaveMessage, useSaveVersion } from './use-session-mutations'
@@ -112,6 +113,11 @@ export function Chat({ initialPrompt }: { initialPrompt?: string }) {
     setStreamingText('')
     const controller = new AbortController()
     abortControllerRef.current = controller
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, REQUEST_TIMEOUT_MS)
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -158,13 +164,17 @@ export function Chat({ initialPrompt }: { initialPrompt?: string }) {
       persistAssistantTurn(content, code, sources)
     } catch {
       setCode(codeBeforeStream)
-      if (controller.signal.aborted) {
+      if (timedOut) {
+        setRequestError('응답이 너무 오래 걸려요. 다시 시도해 주세요.')
+        dispatch('fail')
+      } else if (controller.signal.aborted) {
         dispatch('abort')
       } else {
         setRequestError('응답을 받지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.')
         dispatch('fail')
       }
     } finally {
+      clearTimeout(timeoutId)
       setStreamingText('')
       abortControllerRef.current = null
     }

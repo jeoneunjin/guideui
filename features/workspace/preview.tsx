@@ -13,6 +13,7 @@ import { useEnsureSession } from './use-ensure-session'
 import { useSaveVersion } from './use-session-mutations'
 import { versionListQueryKey } from './use-version-list'
 import type { A11yCheckResult } from './a11y-message'
+import { REQUEST_TIMEOUT_MS } from '@/lib/request-timeout'
 
 // 수동 편집으로 SandpackProvider를 리마운트하기까지 기다리는 시간. editor.tsx의 300ms
 // 반영 디바운스보다 더 길게 잡아서, 타이핑 중 짧은 멈춤마다 매번 리마운트되는 걸 줄인다.
@@ -246,6 +247,12 @@ export function Preview({ streaming }: { streaming: boolean }) {
     // 성공/실패와 무관하게 "한 번 시도했다"는 사실 자체를 센다 — 실패도 똑같이 "효과
     // 없었던 시도"라 봐주면 네트워크 문제로 무한 재시도가 가능해지는 구멍이 생긴다.
     setFixAttempts((n) => n + 1)
+    const controller = new AbortController()
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, REQUEST_TIMEOUT_MS)
     try {
       const res = await fetch('/api/fix', {
         method: 'POST',
@@ -254,6 +261,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
           ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
         },
         body: JSON.stringify({ code, violations: selectedViolations }),
+        signal: controller.signal,
       })
       if (!res.ok) {
         const data = await res.json()
@@ -274,8 +282,14 @@ export function Preview({ streaming }: { streaming: boolean }) {
       isFixUpdateRef.current = true
       setCode(fixedCode)
     } catch {
-      setFixError('수정 요청을 보내지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.')
+      if (timedOut) {
+        setFixError('수정 응답이 너무 오래 걸려요. 다시 시도해 주세요.')
+      } else {
+        setFixError('수정 요청을 보내지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.')
+      }
       dispatch('failFix')
+    } finally {
+      clearTimeout(timeoutId)
     }
   }
 

@@ -137,7 +137,7 @@ export async function POST(req: Request) {
     if (req.signal.aborted) {
       return new Response(null, { status: 204 })
     }
-    const message = error instanceof Error ? error.message : '알 수 없는 오류가 발생했어요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('POST /api/fix 처리 실패:', error)
+    return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }
