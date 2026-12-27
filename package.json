@@ -15,7 +15,8 @@
     "guides:seed": "tsx scripts/seed-sample-guides.ts",
     "eval:run": "tsx eval/run-eval.ts",
     "eval:axe": "tsx eval/measure-a11y.ts",
-    "eval:report": "tsx eval/generate-report.ts"
+    "eval:report": "tsx eval/generate-report.ts",
+    "eval:latency": "tsx eval/measure-deployed-latency.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.88",
