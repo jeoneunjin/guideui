@@ -13,7 +13,8 @@ GuideUI는 팀 디자인 가이드 문서를 RAG로 검색해, 채팅으로 요�
 
 ## 주요 문서 위치
 - `docs/GuideUI_기획_및_구현계획서.pdf` — 전체 기획, 아키텍처, STAGE 0~11 구현 계획 (기준 문서)
-- `docs/stage-history.md` — STAGE 0~9 이슈별 상세 설계 이유·발견한 버그·검증 과정(필요할 때만 읽는 참고 자료)
+- `docs/stage-history.md` — STAGE 0~10 이슈별 상세 설계 이유·발견한 버그·검증 과정(필요할 때만 읽는 참고 자료)
+- `docs/security.md` — 보안 관련 이슈(#70 등)의 상세 기록(조사 과정·트러블슈팅까지) — 사용자가 보안 쪽에 관심 있어서 따로 자세히 남겨두는 문서, stage-history.md보다 훨씬 디테일함
 - `docs/v0-prompts.md` — v0 화면 생성 프롬프트와 수정 이력
 - `sample-guide/` — 샘플 디자인 가이드 8종 + `tokens.ts`. 규칙마다 ID(TKN-01, BTN-03 …)가 있고 README에 전체 목록이 있다.
 - `eval/prompts.json` — 평가용 프롬프트 25개 (tuning 20 + holdout 5). holdout은 튜닝에 쓰지 않는다.
