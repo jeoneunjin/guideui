@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { AlertCircle, Check, ChevronRight, FileText, Loader2, Trash2, Upload, X } from 'lucide-react'
 import { AppShell } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
@@ -18,6 +20,26 @@ import { chunkRows, documents, type Doc, type DocStatus } from '@/mocks/guides'
 import { useDeleteGuideDocument, useUploadGuideDocument } from './use-guide-mutations'
 import { guideDocumentsQueryKey, useGuideDocuments } from './use-guide-documents'
 import { useGuideChunks } from './use-guide-chunks'
+
+// 청크 원문은 마크다운 원본 그대로라, 렌더링 없이 그대로 보여주면 #, **, | 같은 문법
+// 문자가 그대로 노출돼 가독성이 나쁘다 — 실제로 적용된 모습으로 보여준다. 표(TKN-01 규칙
+// 표 등)는 GFM 확장이라 remark-gfm 없이는 그냥 줄글로 뭉개져서 보여서 같이 추가함.
+const CHUNK_MARKDOWN_COMPONENTS: Components = {
+  h1: (props) => <h4 className="text-sm font-bold" {...props} />,
+  h2: (props) => <h4 className="text-sm font-bold" {...props} />,
+  h3: (props) => <h4 className="text-sm font-bold" {...props} />,
+  p: (props) => <p className="leading-relaxed" {...props} />,
+  ul: (props) => <ul className="list-disc pl-5" {...props} />,
+  ol: (props) => <ol className="list-decimal pl-5" {...props} />,
+  code: (props) => <code className="bg-surface-muted px-1 font-mono text-xs" {...props} />,
+  a: (props) => <a className="text-fg-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" {...props} />,
+  table: (props) => <Table {...props} />,
+  thead: (props) => <TableHeader {...props} />,
+  tbody: (props) => <TableBody {...props} />,
+  tr: (props) => <TableRow {...props} />,
+  th: (props) => <TableHead {...props} />,
+  td: (props) => <TableCell {...props} />,
+}
 
 function StatusBadge({ status }: { status: DocStatus }) {
   if (status === 'done') return <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-1 text-sm text-success-700"><Check aria-hidden="true" className="size-4" />처리 완료</span>
@@ -78,14 +100,14 @@ export function GuidesPage({ state: requestedState, initialDocId }: { state?: st
   const chunksQuery = useGuideChunks(!isMockState && selectedChunk ? selectedChunk.id : null)
   const chunkPreviewRows = useMemo(() => {
     if (isMockState) {
-      return chunkRows.map((chunk) => ({ key: chunk.path, path: chunk.path, tokens: chunk.tokens, rules: chunk.rules, lines: chunk.text }))
+      return chunkRows.map((chunk) => ({ key: chunk.path, path: chunk.path, tokens: chunk.tokens, rules: chunk.rules, content: chunk.text.join('\n\n') }))
     }
     return (chunksQuery.data ?? []).map((chunk) => ({
       key: chunk.id,
       path: chunk.path,
       tokens: chunk.tokenCount,
       rules: chunk.rules,
-      lines: chunk.content.split('\n\n').map((line) => line.trim()).filter(Boolean),
+      content: chunk.content,
     }))
   }, [isMockState, chunksQuery.data])
 
@@ -178,7 +200,7 @@ export function GuidesPage({ state: requestedState, initialDocId }: { state?: st
     <Sheet open={Boolean(selectedChunk)} onOpenChange={(open) => !open && setSelectedChunk(null)}><SheetContent side="right" className="w-full overflow-y-auto bg-surface sm:max-w-lg"><SheetHeader><SheetTitle>{selectedChunk?.name} 청크 {selectedChunk?.chunks}개</SheetTitle></SheetHeader><div className="flex flex-col gap-4 p-4">
       {!isMockState && chunksQuery.isLoading && <p className="text-sm text-fg-secondary">불러오는 중이에요.</p>}
       {!isMockState && chunksQuery.isError && <p className="text-sm text-danger-700">청크를 불러오지 못했어요.</p>}
-      {chunkPreviewRows.map((chunk) => <article key={chunk.key} className="flex flex-col gap-3 border border-line p-4"><div className="flex items-start justify-between gap-4"><h3 className="text-sm font-bold">{chunk.path}</h3><span className="shrink-0 text-sm text-fg-muted">{chunk.tokens} 토큰</span></div><div className="flex flex-wrap gap-1">{chunk.rules.map((rule) => <span key={rule} className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-fg-secondary">{rule}</span>)}</div><p className="text-sm text-fg-secondary">{chunk.lines.map((line, i) => <span key={i} className="block whitespace-pre-wrap">{line}</span>)}</p></article>)}
+      {chunkPreviewRows.map((chunk) => <article key={chunk.key} className="flex flex-col gap-3 border border-line p-4"><div className="flex items-start justify-between gap-4"><h3 className="text-sm font-bold">{chunk.path}</h3><span className="shrink-0 text-sm text-fg-muted">{chunk.tokens} 토큰</span></div><div className="flex flex-wrap gap-1">{chunk.rules.map((rule) => <span key={rule} className="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-fg-secondary">{rule}</span>)}</div><div className="flex flex-col gap-2 text-sm text-fg-secondary"><ReactMarkdown remarkPlugins={[remarkGfm]} components={CHUNK_MARKDOWN_COMPONENTS}>{chunk.content}</ReactMarkdown></div></article>)}
     </div></SheetContent></Sheet>
     <Dialog open={Boolean(deleteDoc)} onOpenChange={(open) => !open && setDeleteDoc(null)}><DialogContent role="dialog" aria-modal="true" aria-labelledby="delete-title" showCloseButton={false}><DialogHeader><DialogTitle id="delete-title">{deleteDoc?.name}를 삭제할까요?</DialogTitle><DialogDescription>삭제하면 이 문서의 청크가 모두 지워지고, 이후 생성에 반영되지 않아요.</DialogDescription></DialogHeader><DialogFooter><Button type="button" variant="outline" onClick={() => setDeleteDoc(null)}>취소</Button><Button type="button" variant="destructive" onClick={handleDelete}>삭제하기</Button></DialogFooter><button type="button" aria-label="닫기" onClick={() => setDeleteDoc(null)} className="absolute right-4 top-4 rounded-button p-2 text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"><X aria-hidden="true" /></button></DialogContent></Dialog>
   </AppShell>
