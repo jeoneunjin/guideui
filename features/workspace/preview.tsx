@@ -345,7 +345,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           {sortedViolations.length > 0 &&
             (fixAttempts < MAX_FIX_ATTEMPTS ? (
-              <Button disabled={status === 'fixing' || selectedIndices.size === 0} onClick={handleFix}>
+              <Button aria-live="polite" disabled={status === 'fixing' || selectedIndices.size === 0} onClick={handleFix}>
                 {status === 'fixing' ? '수정하고 있어요...' : '수정하기'}
               </Button>
             ) : (

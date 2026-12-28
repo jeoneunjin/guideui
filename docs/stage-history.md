@@ -1220,3 +1220,51 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   돌면서 콘솔에 CSP 위반이 없는지 확인했고, `npm run dev`(개발)·`npm run
   build && npm start`(프로덕션) 둘 다에서 재확인함(프로덕션에
   `'unsafe-eval'`이 안 들어가는 것도 직접 헤더로 확인).
+
+- **#71 GuideUI 자체 접근성 점검(키보드, aria-live, Lighthouse) 완료.**
+  "생성된 코드의 접근성을 검사해주는 서비스"답게 서비스 자신의 UI도 STAGE
+  7~8을 거치며 이미 꽤 꼼꼼히 챙겨져 있었다 — `e2e/a11y.spec.ts`가 랜딩·
+  워크스페이스(스트리밍/완료/수정됨 등 전 상태)·검색·가이드 관리 전 페이지·
+  전 상태를 axe-core(WCAG 2.0/2.1/2.2 AA)로 이미 위반 0건 강제 중. 그래서
+  이번 이슈는 axe-core가 못 잡는 세 가지만 찾아서 메우는 작업이었다.
+
+  **코드로 미리 찾은 두 가지**: (1) 프로젝트 전체에서 `outline-none`을 쓰는
+  파일 9개를 전수 조사했더니 `components/ui/dialog.tsx`의 `DialogContent`
+  **하나만** 짝이 되는 `focus-visible:ring`이 없었다(CLAUDE.md 코드 규칙
+  위반). 방어적으로 고쳤지만, 실제로 열어서 키보드로 확인해보니 **체감
+  버그는 아니었다** — Base UI 다이얼로그가 열릴 때 포커스를 패널이 아니라
+  내부의 첫 포커스 가능한 버튼(취소/닫기)으로 주고, 그 버튼엔 이미 ring이
+  있어서 실사용에선 문제가 없었음. "코드 규칙을 지키는 것"과 "실제 버그를
+  고치는 것"이 항상 같은 게 아니라는 걸 확인한 사례. (2)
+  `features/workspace/chat.tsx`의 스트리밍 메시지 영역에 `aria-live`가
+  빠져있었다 — 바로 옆 'aborted' 상태 div, 그리고 같은 패턴을 쓰는
+  `features/guides/search-page.tsx`는 이미 하고 있었는데 거기만 비일관.
+  `features/workspace/preview.tsx`의 "수정하기"/"수정하고 있어요..."
+  버튼도 `features/workspace/editor.tsx`의 복사 버튼과 같은 `aria-live`
+  패턴으로 맞춤.
+
+  **디버깅하며 체감한 것**: 마우스로 클릭해서 연 다이얼로그의 포커스
+  버튼엔 포커스 링이 안 보였는데, 처음엔 "내가 고친 게 효과가 없나?"
+  싶었다 — 알고 보니 `:focus-visible`은 브라우저가 "마지막 입력이
+  키보드였는지"를 보고 판단해서, **마우스로 트리거한 뒤 프로그램적으로
+  옮겨진 포커스는 의도적으로 안 보여주는 게 정상 동작**이었다. 같은 걸
+  키보드(Tab+Enter)로 열었더니 그제서야 또렷한 링이 보였다 — "키보드만으로
+  접근성 확인"이라는 이번 이슈의 요구사항을 글자 그대로, 실제로 마우스를
+  한 번도 안 쓰고 확인해야 하는 이유를 코드가 아니라 직접 체험으로
+  알게 됨.
+
+  **스트리밍 aria-live 검증**: mock 응답은 너무 빨리 끝나서 (`window.fetch`
+  를 가로채) 응답을 10초 지연시킨 뒤에야 `aria-live="polite"` 영역에 실제로
+  "코드를 생성하고 있어요." 텍스트가 들어있는 걸 DOM으로 확인할 수 있었음
+  (처음 1~2초짜리 지연으로는 라운드트립 지연 자체에 다 먹혀서 이미 완료된
+  상태만 보였음).
+
+  **Lighthouse 접근성 점수**: 프로덕션 빌드(`npm run build && npm start`)
+  상태에서 `npx lighthouse <url> --only-categories=accessibility --chrome-flags="--headless"`
+  로 네 페이지 모두 측정 — `/`, `/workspace`, `/guides`, `/search` 전부
+  **100점(실패한 audit 0개)**.
+
+  검증: `npx playwright test e2e/a11y.spec.ts`(기존 16개 전부 그대로 통과,
+  회귀 없음), 브라우저로 키보드만 써서 핵심 루프(랜딩 진입 → 프롬프트
+  입력·Ctrl+Enter 전송 → 접근성 체크박스 Space → 수정하기 Enter) 전체 조작,
+  Lighthouse 4개 페이지 측정.
