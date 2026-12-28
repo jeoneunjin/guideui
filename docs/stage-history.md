@@ -1268,3 +1268,40 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   회귀 없음), 브라우저로 키보드만 써서 핵심 루프(랜딩 진입 → 프롬프트
   입력·Ctrl+Enter 전송 → 접근성 체크박스 Space → 수정하기 Enter) 전체 조작,
   Lighthouse 4개 페이지 측정.
+
+  **배포 환경 재검증 + 곁다리로 발견한 버그 1건.** 사용자 요청으로 실제
+  Vercel 프리뷰에서도 다이얼로그 포커스 링을 키보드(Tab+Enter)로 다시
+  확인 — 로컬과 동일하게 정상 동작. 그 과정에서 `features/guides/
+  guides-page.tsx`의 문서 삭제 확인 다이얼로그를 열어보니 우측 상단에
+  닫기(X) 버튼이 **두 개** 겹쳐 있는 걸 발견했다 — `DialogContent`가
+  `showCloseButton` 기본값 `true`로 자기 X 버튼을 하나 그리는데, 이
+  다이얼로그는 그 위에 자기 X 버튼을 수동으로 하나 더 추가해놓고 있었다
+  (`showCloseButton={false}`를 안 넘겨서 생긴 누락). `showCloseButton=
+  {false}`로 기본 버튼을 꺼서 하나만 남기고, `npx playwright test
+  e2e/a11y.spec.ts`로 회귀 없음을 재확인한 뒤 같은 PR에 포함.
+
+- **첫 방문 시 목업 코드/미리보기 사전 노출 버그 수정** (#155, #71 배포
+  검증 중 사용자가 직접 발견). `workspace-store.ts`의 `editorCode`/
+  `previewCode` 초기값이 `mocks/workspace.ts`의 로그인 폼 목업 코드로
+  고정돼 있어서, 세션이 전혀 없는(생성 요청을 한 번도 안 보낸) 첫
+  방문에도 Editor '코드' 탭과 Preview가 그 목업을 이미 생성된 것처럼
+  보여주고 있었다 — 접근성 검사 패널도 그 목업을 실제 axe-core로 검사해
+  점수까지 보여줬다. #68에서 데모 모드 자동 전송은 막았지만, 코드/
+  미리보기 영역의 이 사전 채움은 그때 범위에서 빠졌던 부분.
+
+  초기값을 빈 문자열로 바꾸고(`mocks/workspace.ts`는 삭제), Editor/
+  Preview 양쪽에 코드가 없을 때(`streaming`이 아닐 때) "아직 생성된
+  코드가 없어요" 빈 상태를 추가했다. Diff/버전 탭은 이미 `sessionId`
+  기준으로 빈 상태 처리가 돼 있어서 영향 없었다 — 다만 그 김에 Diff 탭
+  빈 상태 문구에 패딩이 없어서(버전 탭엔 `p-4`가 있는데 Diff 탭엔 없음)
+  같은 문구인데 여백이 다르게 보이던 것도 같이 맞췄다. 복사하기/
+  다운로드하기 버튼도 코드 없을 때 비활성화.
+
+  검증: `npx tsc --noEmit`, `npm run test:unit`(426개 전부 통과 — 기존
+  테스트가 `useWorkspaceStore.getState().editorCode`를 가져와 동적으로
+  비교하는 방식이라 목업 내용 자체엔 의존하지 않아서 수정 없이 그대로
+  통과함), `npm run build`. 브라우저로 직접: `document.cookie`를 지워
+  Supabase 익명 인증을 초기화한 뒤 완전히 새 방문 상태를 재현해서 Editor/
+  Preview/접근성 검사가 전부 빈 상태로 뜨는 것과 Diff/버전 탭 패딩이
+  같아진 것을 확인했고, 그 상태에서 실제로 "로그인 폼 만들어줘"를 보내
+  정상적으로 코드가 생성·반영되는 것도 확인함.

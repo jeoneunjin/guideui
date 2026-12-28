@@ -89,6 +89,14 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   **이제 Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니 프리뷰에서도
   실동작 확인 가능.** 상세 설계 이유·검증 과정은 `docs/stage-history.md`
   STAGE 10 참고.
+- **#71 배포 검증 중 발견한 버그 2건도 같이 처리 완료**: 문서 삭제 확인
+  다이얼로그에 닫기(X) 버튼이 두 개 겹쳐 있던 것(`guides-page.tsx`에
+  `showCloseButton={false}` 누락, #71과 같은 PR에 포함), 세션 없는 첫
+  방문에도 Editor/Preview가 로그인 폼 목업 코드를 이미 생성된 것처럼
+  보여주던 것(#155 — #68 데모 모드 결정이 코드/미리보기 영역까지는 안
+  이어졌던 부분, `editorCode`/`previewCode` 초기값을 빈 문자열로 바꾸고
+  빈 상태 UI 추가). 둘 다 `docs/stage-history.md` STAGE 10(#71 항목 끝)
+  참고.
 - **CSP 바꿀 때 주의**: `script-src`에 `'unsafe-inline'` 없이 nonce만으로
   걸려 있어서, Next.js 자체 하이드레이션 스크립트가 `proxy.ts`가 "요청"
   헤더에 심어주는 nonce에 의존한다 — `next.config.mjs`의 정적 `headers()`로
