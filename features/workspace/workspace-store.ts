@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { code as defaultCode } from '@/mocks/workspace'
 import { nextWorkspaceStatus, type WorkspaceEvent, type WorkspaceStatus } from './workspace-status'
 import type { RestoredSession } from './restore-session'
 import type { GuidelineSource } from '@/lib/rag/guideline-sources'
@@ -36,7 +35,9 @@ interface WorkspaceState {
   requestLineJump: (line: number) => void
 }
 
-const INITIAL_CODE = defaultCode.join('\n')
+// 세션이 하나도 없는(아직 생성 요청을 보낸 적 없는) 첫 방문 상태를 뜻한다 — Editor/Preview는
+// 이 빈 문자열을 "생성된 코드가 아직 없음"의 신호로 보고 각자 빈 상태를 보여준다.
+const INITIAL_CODE = ''
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   status: 'idle',

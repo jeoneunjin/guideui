@@ -149,6 +149,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
   // 다음 code 변경이 수정(setCode) 때문인지, 채팅 재생성·수동 편집 때문인지 구분하는 플래그.
   const isFixUpdateRef = useRef(false)
   const [recheckKey, setRecheckKey] = useState(0)
+  const hasCode = code.trim().length > 0
   const files = useMemo(() => buildSandboxFiles(code), [code])
   const options = useMemo(() => buildSandboxOptions(), [])
   // 코드가 바뀌면 이전 결과를 지운다 — 안 그러면 새 코드가 화면에 뜬 뒤에도 이전
@@ -297,6 +298,9 @@ export function Preview({ streaming }: { streaming: boolean }) {
     if (streaming) {
       return <p className="text-sm text-fg-secondary">코드 생성이 끝나면 검사 결과가 표시돼요</p>
     }
+    if (!hasCode) {
+      return <p className="text-sm text-fg-secondary">코드를 생성하면 접근성 검사 결과가 표시돼요</p>
+    }
     if (a11yError) {
       return (
         <>
@@ -367,6 +371,8 @@ export function Preview({ streaming }: { streaming: boolean }) {
       <div className="border border-line bg-surface p-4">
         {streaming ? (
           <p className="text-sm text-fg-secondary">코드 생성이 끝나면 미리보기가 표시돼요</p>
+        ) : !hasCode ? (
+          <p className="text-sm text-fg-secondary">아직 생성된 코드가 없어요. 왼쪽 채팅에서 요청을 보내 보세요.</p>
         ) : (
           <SandpackProvider
             key={`${codeKey}:${recheckKey}`}

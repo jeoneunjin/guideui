@@ -77,6 +77,7 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
   const [copied, setCopied] = useState(false)
   const [diffBase, setDiffBase] = useState<number | null>(null)
   const [diffTarget, setDiffTarget] = useState<number | null>(null)
+  const hasCode = code.trim().length > 0
   const diffDefaults = getDefaultDiffVersions(versions)
   const effectiveDiffBase = diffBase ?? diffDefaults.base
   const effectiveDiffTarget = diffTarget ?? diffDefaults.target
@@ -129,10 +130,10 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
   }
 
   function renderDiffTab() {
-    if (!sessionId) return <p className="text-sm text-fg-muted">아직 저장된 버전이 없어요.</p>
-    if (versionsQuery.isLoading) return <p className="text-sm text-fg-muted">불러오는 중이에요.</p>
-    if (versionsQuery.isError) return <p className="text-sm text-fg-muted">버전을 불러오지 못했어요.</p>
-    if (versions.length < 2) return <p className="text-sm text-fg-muted">비교할 버전이 2개 이상 있어야 해요.</p>
+    if (!sessionId) return <p className="p-4 text-sm text-fg-muted">아직 저장된 버전이 없어요.</p>
+    if (versionsQuery.isLoading) return <p className="p-4 text-sm text-fg-muted">불러오는 중이에요.</p>
+    if (versionsQuery.isError) return <p className="p-4 text-sm text-fg-muted">버전을 불러오지 못했어요.</p>
+    if (versions.length < 2) return <p className="p-4 text-sm text-fg-muted">비교할 버전이 2개 이상 있어야 해요.</p>
     const originalCode = versions.find((v) => v.version === effectiveDiffBase)?.code ?? ''
     const modifiedCode = versions.find((v) => v.version === effectiveDiffTarget)?.code ?? ''
     return (
@@ -267,11 +268,11 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
         </div>
         <div className="flex items-center gap-2 text-xs text-fg-secondary">
           <span>v{latestVersion}</span>
-          <Button variant="ghost" size="sm" aria-live="polite" onClick={handleCopy}>
+          <Button variant="ghost" size="sm" aria-live="polite" disabled={!hasCode} onClick={handleCopy}>
             <Copy aria-hidden="true" data-icon="inline-start" />
             {copied ? '복사됨' : '복사하기'}
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleDownload}>
+          <Button variant="ghost" size="sm" disabled={!hasCode} onClick={handleDownload}>
             <Download aria-hidden="true" data-icon="inline-start" />
             다운로드하기
           </Button>
@@ -285,18 +286,22 @@ export function Editor({tab,setTab,streaming}:{tab:'코드'|'Diff'|'버전';setT
           hidden={!streaming && tab !== '코드'}
           className="h-full overflow-hidden"
         >
-          {(streaming || tab === '코드') && (
-            <MonacoEditor
-              height="100%"
-              language="typescript"
-              path="GeneratedComponent.tsx"
-              theme={MONACO_THEME}
-              beforeMount={handleBeforeMount}
-              onMount={handleEditorMount}
-              value={code}
-              onChange={streaming ? undefined : handleChange}
-              options={{ ...MONACO_OPTIONS, readOnly: streaming }}
-            />
+          {!streaming && !hasCode ? (
+            <p className="p-4 text-sm text-fg-muted">아직 생성된 코드가 없어요. 왼쪽 채팅에서 요청을 보내 보세요.</p>
+          ) : (
+            (streaming || tab === '코드') && (
+              <MonacoEditor
+                height="100%"
+                language="typescript"
+                path="GeneratedComponent.tsx"
+                theme={MONACO_THEME}
+                beforeMount={handleBeforeMount}
+                onMount={handleEditorMount}
+                value={code}
+                onChange={streaming ? undefined : handleChange}
+                options={{ ...MONACO_OPTIONS, readOnly: streaming }}
+              />
+            )
           )}
         </div>
         <div
