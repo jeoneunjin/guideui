@@ -1,3 +1,5 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -22,4 +24,6 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+// 소스맵 업로드(org/project/authToken)는 일부러 설정 안 함 — 받아야 할 값이
+// 늘어나는 것 대비 이득이 적어서(#72), 에러·트레이싱 연결만으로 시작.
+export default withSentryConfig(nextConfig, { telemetry: false })

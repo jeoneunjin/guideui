@@ -1,4 +1,5 @@
 import { NextResponse, after } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { generateText, type UserContent } from 'ai'
 import { z } from 'zod'
 import { getGenerationModel } from '@/lib/llm'
@@ -138,6 +139,7 @@ export async function POST(req: Request) {
       return new Response(null, { status: 204 })
     }
     console.error('POST /api/fix 처리 실패:', error)
+    Sentry.captureException(error)
     return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }

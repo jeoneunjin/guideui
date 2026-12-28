@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { findDemoGuideSetId } from '@/lib/rag/demo-guide-set'
 import { extractRuleIds } from '@/lib/rag/rule-ids'
@@ -50,7 +51,8 @@ export async function GET() {
 
     return NextResponse.json(result)
   } catch (error) {
-    const message = error instanceof Error ? error.message : '가이드 문서 목록을 불러오지 못했어요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('GET /api/guides 처리 실패:', error)
+    Sentry.captureException(error)
+    return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }
