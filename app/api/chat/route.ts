@@ -1,4 +1,5 @@
 import { NextResponse, after } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { streamText } from 'ai'
 import { z } from 'zod'
 import { getGenerationModel } from '@/lib/llm'
@@ -59,6 +60,7 @@ async function fetchGuidelines(query: string): Promise<GuideSearchResult[]> {
     return await searchGuideChunks(supabase, guideSetId, query, GUIDELINE_INJECTION_MATCH_COUNT, GUIDELINE_INJECTION_MATCH_THRESHOLD)
   } catch (error) {
     console.error('가이드 검색 실패:', error)
+    Sentry.captureException(error)
     return []
   }
 }
@@ -166,6 +168,7 @@ export async function POST(req: Request) {
       return new Response(null, { status: 204 })
     }
     console.error('POST /api/chat 처리 실패:', error)
+    Sentry.captureException(error)
     return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }

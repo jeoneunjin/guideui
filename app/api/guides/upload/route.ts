@@ -1,4 +1,5 @@
 import { NextResponse, after } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { guideFileSchema } from '@/lib/schemas/guide-upload'
 import { processGuideDocument } from '@/lib/rag/process-document'
@@ -97,6 +98,7 @@ export async function POST(req: Request) {
     })
   } catch (error) {
     console.error('POST /api/guides/upload 처리 실패:', error)
+    Sentry.captureException(error)
     return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }
