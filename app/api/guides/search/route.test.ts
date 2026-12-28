@@ -95,7 +95,7 @@ describe('POST /api/guides/search', () => {
     expect(header).toBeTruthy()
     const sources = JSON.parse(Buffer.from(header!, 'base64').toString('utf-8'))
     expect(sources).toEqual([
-      { id: 'G1', documentTitle: 'button.md', headingPath: 'Button > 배치', excerpt: '한 영역에는 주 버튼을 하나만 둬요.', similarity: 0.82 },
+      { id: 'G1', documentId: 'doc-1', documentTitle: 'button.md', headingPath: 'Button > 배치', excerpt: '한 영역에는 주 버튼을 하나만 둬요.', similarity: 0.82 },
     ])
     expect(await res.text()).toBe('주 버튼은 하나만 둬요 [G1].')
   })

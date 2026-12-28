@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, ChevronRight, FileText, Loader2, Trash2, Upload, X } from 'lucide-react'
@@ -25,7 +25,7 @@ function StatusBadge({ status }: { status: DocStatus }) {
   return <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-1 text-sm text-danger-700"><AlertCircle aria-hidden="true" className="size-4" />실패</span>
 }
 
-export function GuidesPage({ state: requestedState }: { state?: string }) {
+export function GuidesPage({ state: requestedState, initialDocId }: { state?: string; initialDocId?: string }) {
   // ?state=가 세 값 중 하나로 명시된 경우에만 mock(a11y 테스트·데모 미리보기용), 그 외(운영,
   // 또는 ?state= 없는 로컬 접속)엔 실제 데이터를 쓴다.
   const isMockState = requestedState === 'empty' || requestedState === 'uploading' || requestedState === 'default'
@@ -57,6 +57,18 @@ export function GuidesPage({ state: requestedState }: { state?: string }) {
       })),
     [documentsQuery.data],
   )
+
+  // 검색 화면의 "원문 보기"에서 ?doc=<문서 id>로 들어온 경우, 문서 목록이 로드되는 대로
+  // 그 문서의 청크 보기 Sheet를 자동으로 연다. ref로 한 번만 열리게 막아서, 사용자가 Sheet를
+  // 닫은 뒤 쿼리가 아직 남아있어도(뒤로가기 등) 다시 멋대로 열리지 않게 한다.
+  const hasAutoOpenedDocRef = useRef(false)
+  useEffect(() => {
+    if (hasAutoOpenedDocRef.current || isMockState || !initialDocId) return
+    const match = realDocs.find((doc) => doc.id === initialDocId)
+    if (!match) return
+    hasAutoOpenedDocRef.current = true
+    setSelectedChunk(match)
+  }, [initialDocId, isMockState, realDocs])
 
   const activeDocs = isMockState ? (mockState === 'empty' ? [] : docList) : realDocs
   const uploading = isMockState && mockState === 'uploading'
