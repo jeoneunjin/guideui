@@ -32,6 +32,7 @@ const CHUNK_MARKDOWN_COMPONENTS: Components = {
   ul: (props) => <ul className="list-disc pl-5" {...props} />,
   ol: (props) => <ol className="list-decimal pl-5" {...props} />,
   code: (props) => <code className="bg-surface-muted px-1 font-mono text-xs" {...props} />,
+  pre: (props) => <pre className="overflow-x-auto bg-surface-muted p-2 font-mono text-xs" {...props} />,
   a: (props) => <a className="text-fg-brand underline underline-offset-4" target="_blank" rel="noopener noreferrer" {...props} />,
   table: (props) => <Table {...props} />,
   thead: (props) => <TableHeader {...props} />,
