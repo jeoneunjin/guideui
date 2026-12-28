@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { streamText } from 'ai'
 import { z } from 'zod'
 import { getGenerationModel } from '@/lib/llm'
@@ -58,7 +59,8 @@ export async function POST(req: Request) {
     if (req.signal.aborted) {
       return new Response(null, { status: 204 })
     }
-    const message = error instanceof Error ? error.message : '검색 서버가 응답하지 않는 것이 원인이에요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('POST /api/guides/search 처리 실패:', error)
+    Sentry.captureException(error)
+    return NextResponse.json({ error: '검색 서버가 응답하지 않는 것이 원인이에요.' }, { status: 500 })
   }
 }

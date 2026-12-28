@@ -99,4 +99,18 @@ describe('POST /api/guides/search', () => {
     ])
     expect(await res.text()).toBe('주 버튼은 하나만 둬요 [G1].')
   })
+
+  it('예상 못 한 예외가 터지면 내부 메시지 대신 고정 문구로 500을 반환한다', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockCreateSupabaseAdminClient.mockReturnValue({} as never)
+    mockFindDemoGuideSetId.mockResolvedValue('guide-set-1')
+    mockSearchGuideChunks.mockRejectedValue(new Error('pgvector extension not found'))
+
+    const res = await POST(request({ question: '버튼 배치 규칙이 뭐예요?' }))
+
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: '검색 서버가 응답하지 않는 것이 원인이에요.' })
+    expect(consoleErrorSpy).toHaveBeenCalled()
+    consoleErrorSpy.mockRestore()
+  })
 })

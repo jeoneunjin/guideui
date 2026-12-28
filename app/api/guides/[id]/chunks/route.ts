@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { extractRuleIds } from '@/lib/rag/rule-ids'
 
@@ -28,7 +29,8 @@ export async function GET(_req: Request, ctx: RouteContext<'/api/guides/[id]/chu
 
     return NextResponse.json(result)
   } catch (error) {
-    const message = error instanceof Error ? error.message : '청크를 불러오지 못했어요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('GET /api/guides/[id]/chunks 처리 실패:', error)
+    Sentry.captureException(error)
+    return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }

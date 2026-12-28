@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import * as Sentry from '@sentry/nextjs'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 
 export async function DELETE(_req: Request, ctx: RouteContext<'/api/guides/[id]'>) {
@@ -25,11 +26,15 @@ export async function DELETE(_req: Request, ctx: RouteContext<'/api/guides/[id]'
     if (deleteError) throw deleteError
 
     const { error: removeError } = await supabase.storage.from('guide-documents').remove([doc.storage_path])
-    if (removeError) console.error(`Storage 객체 삭제 실패 (${doc.storage_path}):`, removeError)
+    if (removeError) {
+      console.error(`Storage 객체 삭제 실패 (${doc.storage_path}):`, removeError)
+      Sentry.captureException(removeError)
+    }
 
     return NextResponse.json({ id })
   } catch (error) {
-    const message = error instanceof Error ? error.message : '가이드 문서를 삭제하지 못했어요.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('DELETE /api/guides/[id] 처리 실패:', error)
+    Sentry.captureException(error)
+    return NextResponse.json({ error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
   }
 }
