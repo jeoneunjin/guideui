@@ -2,6 +2,7 @@ import type { GuideSearchResult } from './search'
 
 export type GuidelineSource = {
   id: string // 'G1', 'G2', ...
+  documentId: string
   documentTitle: string
   headingPath: string
   excerpt: string
@@ -16,6 +17,7 @@ export function toGuidelineSources(results: GuideSearchResult[]): GuidelineSourc
     const trimmed = r.content.trim()
     return {
       id: `G${i + 1}`,
+      documentId: r.documentId,
       documentTitle: r.documentTitle,
       headingPath: r.headingPath || '본문',
       excerpt: trimmed.length > EXCERPT_MAX_LENGTH ? `${trimmed.slice(0, EXCERPT_MAX_LENGTH)}…` : trimmed,
