@@ -76,16 +76,19 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
 파일이 아니라 필요할 때 직접 읽는 파일).
 
 **지금 당장 알아야 할 것**:
-- **STAGE 10 진행 상황(#67~#70 완료)**: 호출 제한·비용 통제(#67,
+- **STAGE 10 진행 상황(#67~#71 완료)**: 호출 제한·비용 통제(#67,
   `lib/rate-limit.ts`), Vercel API 키 등록 완료(`LLM_PROVIDER=gemini`도 꼭
   같이 등록해야 함 — 안 하면 다른 키가 있어도 `mock`으로 동작, 한 번
   빠뜨렸던 적 있음) + 배포 환경 레이턴시 재측정(#149, 배포가 로컬보다 약
   2.7배 느리지만 10초 안쪽), 데모 모드 진입 흐름(#68, 랜딩 "바로 체험하기"→
   `/workspace` 입력창에 예시 프롬프트 미리 채우기, 자동 전송은 안 함), 에러
   UX 타임아웃·서버 에러 메시지 정제(#69), 보안 헤더(#70, nonce 기반 CSP —
-  `proxy.ts`에서 매 요청 생성, `lib/csp.ts`). **이제 Vercel 프리뷰/프로덕션도
-  실제 Supabase·Gemini로 동작하니 프리뷰에서도 실동작 확인 가능.** 상세
-  설계 이유·검증 과정은 `docs/stage-history.md` STAGE 10 참고.
+  `proxy.ts`에서 매 요청 생성, `lib/csp.ts`), GuideUI 자체 접근성 점검(#71,
+  axe-core는 이미 STAGE 7~8부터 e2e로 검증 중이었고 dialog 포커스 링·
+  스트리밍 aria-live 보완 + Lighthouse 네 페이지 전부 100점 확인).
+  **이제 Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니 프리뷰에서도
+  실동작 확인 가능.** 상세 설계 이유·검증 과정은 `docs/stage-history.md`
+  STAGE 10 참고.
 - **CSP 바꿀 때 주의**: `script-src`에 `'unsafe-inline'` 없이 nonce만으로
   걸려 있어서, Next.js 자체 하이드레이션 스크립트가 `proxy.ts`가 "요청"
   헤더에 심어주는 nonce에 의존한다 — `next.config.mjs`의 정적 `headers()`로
@@ -101,4 +104,4 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
 
-다음 단계: STAGE 10(안정화·배포) — #71(GuideUI 자체 접근성 점검)부터.
+다음 단계: STAGE 10(안정화·배포) — #72(에러 모니터링·커스텀 도메인)부터.
