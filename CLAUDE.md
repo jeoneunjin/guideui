@@ -76,7 +76,7 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
 파일이 아니라 필요할 때 직접 읽는 파일).
 
 **지금 당장 알아야 할 것**:
-- **STAGE 10 진행 상황(#67~#71 완료)**: 호출 제한·비용 통제(#67,
+- **STAGE 10(안정화·배포) 완료(#67~#72, 마일스톤 완료 기준 충족)**: 호출 제한·비용 통제(#67,
   `lib/rate-limit.ts`), Vercel API 키 등록 완료(`LLM_PROVIDER=gemini`도 꼭
   같이 등록해야 함 — 안 하면 다른 키가 있어도 `mock`으로 동작, 한 번
   빠뜨렸던 적 있음) + 배포 환경 레이턴시 재측정(#149, 배포가 로컬보다 약
@@ -87,16 +87,25 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   axe-core는 이미 STAGE 7~8부터 e2e로 검증 중이었고 dialog 포커스 링·
   스트리밍 aria-live 보완 + Lighthouse 네 페이지 전부 100점 확인).
   **이제 Vercel 프리뷰/프로덕션도 실제 Supabase·Gemini로 동작하니 프리뷰에서도
-  실동작 확인 가능.** 상세 설계 이유·검증 과정은 `docs/stage-history.md`
-  STAGE 10 참고.
-- **#71 배포 검증 중 발견한 버그 2건도 같이 처리 완료**: 문서 삭제 확인
-  다이얼로그에 닫기(X) 버튼이 두 개 겹쳐 있던 것(`guides-page.tsx`에
-  `showCloseButton={false}` 누락, #71과 같은 PR에 포함), 세션 없는 첫
-  방문에도 Editor/Preview가 로그인 폼 목업 코드를 이미 생성된 것처럼
-  보여주던 것(#155 — #68 데모 모드 결정이 코드/미리보기 영역까지는 안
-  이어졌던 부분, `editorCode`/`previewCode` 초기값을 빈 문자열로 바꾸고
-  빈 상태 UI 추가). 둘 다 `docs/stage-history.md` STAGE 10(#71 항목 끝)
-  참고.
+  실동작 확인 가능.** Sentry 에러 모니터링(#72)도 연결 완료 — DSN은
+  `.env.local`/Vercel 환경 변수의 `NEXT_PUBLIC_SENTRY_DSN`(없으면 조용히
+  비활성화), 소스맵 업로드는 일부러 생략해둠(org는 `eunjin-rd`, project는
+  `guideui` — 나중에 `SENTRY_AUTH_TOKEN`만 받으면 추가 가능). 커스텀
+  도메인은 사용자가 소유한 도메인이 없어서 이번엔 범위 밖. 상세 설계
+  이유·검증 과정은 `docs/stage-history.md` STAGE 10 참고.
+- **#71/#157/#72 배포 검증 중 발견한 버그들도 같이 처리 완료**: 문서 삭제
+  확인 다이얼로그 닫기(X) 버튼 중복(#71), 세션 없는 첫 방문에도 Editor/
+  Preview가 로그인 폼 목업을 이미 생성된 것처럼 보여주던 것(#155), 가이드
+  검색 화면의 인용 이동 시 표시 없음·"원문 보기" 죽은 버튼·청크 원문이
+  마크다운 그대로 노출되던 것(#157), 가이드 관리 라우트 4곳이 서버 내부
+  에러 메시지를 그대로 노출하던 것(#72 작업 중 발견). 전부
+  `docs/stage-history.md` STAGE 10에 각 항목 상세 기록.
+- **미해결 버그(#160, 조사 중)**: 프로덕션 빌드(로컬 `npm start`/Vercel
+  배포 전부)에서 랜딩 페이지 로드 시 콘솔에 "Minified React error #412"가
+  찍힘. 화면은 정상 렌더링(기능상 체감 문제 없어 보임). `main`에서도
+  재현돼 STAGE 10의 그 어떤 PR과도 무관한 기존 버그로 확인됨.
+  `react.dev/errors/412`, facebook/react `codes.json` 둘 다 조회 실패해서
+  아직 정확한 원인 모름.
 - **CSP 바꿀 때 주의**: `script-src`에 `'unsafe-inline'` 없이 nonce만으로
   걸려 있어서, Next.js 자체 하이드레이션 스크립트가 `proxy.ts`가 "요청"
   헤더에 심어주는 nonce에 의존한다 — `next.config.mjs`의 정적 `headers()`로
@@ -112,4 +121,5 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
 
-다음 단계: STAGE 10(안정화·배포) — #72(에러 모니터링·커스텀 도메인)부터.
+다음 단계: #160(프로덕션 React error #412) 조사 중. STAGE 10은 완료 —
+이후엔 STAGE 11(포트폴리오화, README·데모 영상·트러블슈팅 글·PPT).

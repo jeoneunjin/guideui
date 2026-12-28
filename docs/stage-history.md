@@ -1305,3 +1305,69 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   Preview/접근성 검사가 전부 빈 상태로 뜨는 것과 Diff/버전 탭 패딩이
   같아진 것을 확인했고, 그 상태에서 실제로 "로그인 폼 만들어줘"를 보내
   정상적으로 코드가 생성·반영되는 것도 확인함.
+
+- **가이드 검색 화면 UX 버그 묶음** (#157, PR #158 — STAGE 10 공식 할일은
+  아니고 사용자가 직접 써보다 발견한 것들, 간단히만 기록). 인용([G1] 등)
+  클릭 시 해당 카드로 스크롤만 되고 포커스 링이 `:focus-visible`(마우스
+  트리거라 안 보임) 특성 때문에 "여기다"라는 표시가 전혀 없던 것 — 입력
+  방식과 무관한 별도 하이라이트(`activeChunkId` + `bg-brand-50`) 추가.
+  답변 하단 단일 "원문 보기" 버튼이 `onClick` 자체가 없어 죽어있던
+  것(v0 기획엔 있었지만 #50에서 연결 안 하고 넘어감) — 어느 문서를 열지
+  모호한 문제까지 같이 풀기 위해 단일 버튼 대신 각 청크 카드의 "원문에서
+  보기"(전엔 자기 자신으로 스크롤하는 죽은 기능)를 그 카드 자신의 문서로
+  연결(`GuidelineSource`에 `documentId` 추가, `/guides?doc=<id>`로 이동해
+  `guides-page.tsx`의 기존 청크 Sheet 자동 오픈). 청크 원문·발췌문이
+  마크다운 원본 그대로 노출돼 가독성이 나빴던 것도 `react-markdown` +
+  `remark-gfm`(표 지원)으로 실제 렌더링하게 바꿈(표는 기존
+  `components/ui/table.tsx` 재사용, 긴 코드 블록은 `overflow-x-auto`로
+  카드 밖 넘침 방지). 곁다리로 "이 규칙으로 만들기" 링크가 `/?prompt=...`
+  (랜딩 페이지, prompt 안 읽음)로 가서 완전히 죽어있던 것도 `/workspace?
+  prompt=...`로 고침. 검증: `npx playwright test e2e/a11y.spec.ts`
+  회귀 없음, 실제 Gemini 검색으로 여러 문서가 섞인 인용에서도 각 카드가
+  정확한 자기 문서를 여는 것까지 라이브 확인.
+
+### STAGE 10 · 안정화·배포 완료 (#67~#72)
+- #72 Sentry 에러 모니터링 연결(PR #159). 서버·엣지(middleware)·브라우저
+  3곳 전부 연결. Next 16이 Turbopack 기본에 15.3부터 생긴
+  `instrumentation-client.ts` 컨벤션을 쓰는데, AGENTS.md가 경고하는
+  "학습 데이터와 다를 수 있다"는 점 때문에 직접 설치 없이 `npm pack`으로
+  `@sentry/nextjs` tarball만 받아 동봉된 `SETUP_CHECKLIST.md`(Sentry가
+  SDK와 같이 유지하는 공식 최신 가이드)를 읽고 설정함 — 오래된
+  `sentry.client.config.ts` 패턴으로 잘못 짤 뻔한 걸 피함. 패키지
+  버전(11.29.0)의 peerDependencies가 `next: ^16.0.0-0`을 명시하는 것도
+  미리 확인. 트레이싱을 켜면 Vercel AI SDK 호출이 자동 추적되는데 기본적
+  으로 프롬프트·응답까지 기록돼서, STAGE 10 보안 원칙(#70, 사용자 입력·
+  문서 내용 로깅 최소화)과 맞춰 `dataCollection.genAI.{inputs,outputs}:
+  false`로 꺼둠. 소스맵 업로드(org/project/authToken 필요)·Session
+  Replay는 과설계 방지로 일부러 생략(나중에 쉽게 추가 가능). 커스텀
+  도메인은 사용자가 소유한 도메인이 없어서 이번 STAGE 범위에서 제외.
+
+  곁다리로 발견: 가이드 관리 라우트 네 곳(GET /api/guides, POST
+  /api/guides/search, DELETE /api/guides/[id], GET /api/guides/[id]/
+  chunks)이 #69 범위에서 빠져서 `error instanceof Error ? error.message :
+  ...`를 그대로 클라이언트 응답에 노출하고 있었던 것 — #69와 같은 패턴
+  (일반 메시지 + console.error + 이번에 추가한 Sentry.captureException)
+  으로 맞추고 각각 "예상 못 한 예외 → 고정 문구" 검증 테스트 추가(세
+  라우트는 테스트 파일이 아예 없어서 새로 만듦).
+
+  검증: `npx tsc --noEmit`, `npm run test:unit`(430개), `npm run build`
+  (Turbopack + `withSentryConfig` 정상 빌드 확인 — 소스맵 생략이라
+  "No auth token" 경고만 뜨고 정상 종료), `npx playwright test
+  e2e/a11y.spec.ts`(16개). 실제 DSN 받아서 로컬·Vercel 배포본 양쪽에서
+  의도적으로 에러(존재하지 않는 UUID로 DELETE)를 내서 서버 로그에 상세
+  메시지가 남고 Sentry 대시보드에 그 이슈가 실제로 뜨는 것까지 라이브
+  확인.
+
+  **배포 환경 검증 중 발견한 별도 버그**: 프로덕션 빌드(로컬 `npm start`,
+  Vercel 배포 둘 다)에서 랜딩 페이지 로드 시 콘솔에 "Minified React
+  error #412"가 찍힘(#70 CSP 디버깅 때 본 것과 같은 에러 번호라 처음엔
+  이번 PR이 뭔가 깨뜨렸나 의심함). `main`으로 체크아웃해서 Sentry 코드를
+  전부 뺀 채로 로컬 프로덕션 빌드를 돌려도 동일하게 재현되는 것을 확인해
+  **이번 PR과 무관한 기존 버그**임을 확정 — 화면은 완전히 정상 렌더링
+  되고(기능상 체감 문제 없음), `react.dev/errors/412`와 facebook/react의
+  `codes.json` 둘 다 조회를 시도했지만 신뢰할 수 있는 디코딩 결과를 못
+  얻어서 정확한 원인은 아직 모름. #160으로 분리해서 별도 조사 예정.
+
+  **STAGE 10(안정화·배포) 마일스톤 완료 기준("처음 방문한 사람이 설명
+  없이 1분 안에 생성 → 검사 → 자동 수정까지 체험할 수 있고, 과금 폭주
+  위험이 통제되어 있다")이 #67~#72로 전부 충족됨.**
