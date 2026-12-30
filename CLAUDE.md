@@ -100,12 +100,12 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   마크다운 그대로 노출되던 것(#157), 가이드 관리 라우트 4곳이 서버 내부
   에러 메시지를 그대로 노출하던 것(#72 작업 중 발견). 전부
   `docs/stage-history.md` STAGE 10에 각 항목 상세 기록.
-- **미해결 버그(#160, 조사 중)**: 프로덕션 빌드(로컬 `npm start`/Vercel
-  배포 전부)에서 랜딩 페이지 로드 시 콘솔에 "Minified React error #412"가
-  찍힘. 화면은 정상 렌더링(기능상 체감 문제 없어 보임). `main`에서도
-  재현돼 STAGE 10의 그 어떤 PR과도 무관한 기존 버그로 확인됨.
-  `react.dev/errors/412`, facebook/react `codes.json` 둘 다 조회 실패해서
-  아직 정확한 원인 모름.
+- **#160(정적 페이지 React #412) 조사 종결**: 버전 고정 `codes.json`으로
+  에러 코드를 디코딩하고 재현 조건을 좁혀봤지만 완전한 근본 원인은
+  확정 못 함(웹팩/Next 자체 버그로 추정). 사용자와 상의 후 추가 조사는
+  비용 대비 이득이 낮다고 판단, `instrumentation-client.ts`의
+  `ignoreErrors`로 Sentry 노이즈만 필터링하는 것으로 마무리(#161 머지
+  완료). 화면 자체는 항상 정상 렌더링이었어서 기능상 영향 없음.
 - **CSP 바꿀 때 주의**: `script-src`에 `'unsafe-inline'` 없이 nonce만으로
   걸려 있어서, Next.js 자체 하이드레이션 스크립트가 `proxy.ts`가 "요청"
   헤더에 심어주는 nonce에 의존한다 — `next.config.mjs`의 정적 `headers()`로
@@ -131,9 +131,21 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
 - **알아두면 좋은 사소한 버그(안 고쳐짐)**: `app/layout.tsx`의 `viewport.colorScheme`/
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
+- **커스텀 팀 가이드 업로드 검증 완료(#164) + 가이드 삭제 플로우 버그 2건 수정**:
+  Sample DS 8개를 지우고(`npm run guides:seed`로 복구) 금융기업·글로벌
+  SaaS·공공기관 세 페르소나 가이드를 차례로 업로드해 생성 결과가 실제로
+  각 가이드의 구체적 규칙(색상·치수·어조·접근성 디테일)을 반영하는지
+  확인 — 전부 반영됨. 테스트 중 발견한 UI 버그 2건(삭제 직후 목록 갱신
+  지연, 삭제 확인 모달 닫기 버튼 위치 어긋남)도 같이 수정, 머지 완료.
+  전후 스크린샷·상세 과정은 `docs/stage-history.md` STAGE 11 품질 점검
+  참고.
+- **제안했지만 아직 결정 안 됨**: 헤더 드롭다운(`components/layout/app-shell.tsx`)과
+  `/guides` 페이지 헤더(`guides-page.tsx`) 둘 다 "Sample DS"라는 이름이
+  하드코딩돼 있어서, 사용자가 자기 가이드를 올려도 계속 "Sample DS"로
+  보임(헷갈림). `guide_sets.name`을 GET /api/guides 응답에 실어 보내고
+  두 곳 다 그 값을 쓰도록 바꾸고, `/guides`에 간단한 인라인 이름 변경
+  기능(작은 PATCH 엔드포인트 하나)을 추가하자고 제안함 — 사용자 결정
+  대기 중.
 
-다음 단계: PR #161(#160 Sentry 노이즈 필터링)·#162(모바일 접근성) 둘 다
-사용자 머지 확인 대기 중. #160 자체(정적 페이지 React #412 버그)는 추가
-조사 안 하기로 결정(비용 대비 이득 낮음 — Sentry 필터링만으로 충분).
-STAGE 10은 완료 —
-이후엔 STAGE 11(포트폴리오화, README·데모 영상·트러블슈팅 글·PPT).
+STAGE 10은 완료 — 이후엔 STAGE 11(포트폴리오화, README·데모 영상·
+트러블슈팅 글·PPT), 그 전 품질 점검 단계(#162~#164)도 이제 마무리.
