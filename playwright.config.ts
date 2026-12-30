@@ -10,7 +10,14 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // iPhone 프리셋은 webkit이 기본 브라우저라 CI에 바이너리를 더 설치해야 한다
+    // (.github/workflows/a11y.yml은 chromium만 설치함). 이번에 보려는 건 Safari
+    // 엔진 차이가 아니라 좁은 뷰포트에서 반응형 레이아웃(Tailwind lg: 분기점)이
+    // 접근성 문제를 만드는지라 Pixel 7(chromium 엔진)로 충분하다(#162).
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+  ],
   webServer: {
     // 로컬 .env.local에 실제 Supabase 키가 있으면 그대로 상속돼서, 테스트 중 보낸
     // 채팅 메시지가 실제 운영 DB에 빈 테스트 세션으로 쌓인다. env -u로 지워도 Next.js가

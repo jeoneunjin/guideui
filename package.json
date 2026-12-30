@@ -12,6 +12,7 @@
     "test:a11y": "playwright test",
     "test:unit": "vitest run",
     "design:screenshots": "node scripts/capture-design-screenshots.mjs",
+    "design:screenshots:mobile": "node scripts/capture-design-screenshots.mjs --mobile",
     "guides:seed": "tsx scripts/seed-sample-guides.ts",
     "eval:run": "tsx eval/run-eval.ts",
     "eval:axe": "tsx eval/measure-a11y.ts",

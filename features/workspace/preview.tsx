@@ -366,7 +366,7 @@ export function Preview({ streaming }: { streaming: boolean }) {
   }
 
   return (
-    <section aria-label="미리보기" className="h-full min-w-0 overflow-y-auto bg-surface p-4">
+    <section aria-label="미리보기" tabIndex={0} className="h-full min-w-0 overflow-y-auto bg-surface p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus">
       <h2 className="mb-3 text-base font-bold">미리보기</h2>
       <div className="border border-line bg-surface p-4">
         {streaming ? (
