@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { AlertCircle, Check, ChevronRight, FileText, Loader2, Trash2, Upload, X } from 'lucide-react'
+import { AlertCircle, Check, ChevronRight, FileText, Loader2, Pencil, Trash2, Upload, X } from 'lucide-react'
 import { AppShell } from '@/components/layout/app-shell'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -21,6 +22,8 @@ import { useDeleteGuideDocument, useUploadGuideDocument } from './use-guide-muta
 import { guideDocumentsQueryKey, useGuideDocuments } from './use-guide-documents'
 import type { GuideDocumentListItem } from './list-documents'
 import { useGuideChunks } from './use-guide-chunks'
+import { DEFAULT_GUIDE_SET_NAME } from './guide-set'
+import { useGuideSet, useRenameGuideSet } from './use-guide-set'
 
 // 청크 원문은 마크다운 원본 그대로라, 렌더링 없이 그대로 보여주면 #, **, | 같은 문법
 // 문자가 그대로 노출돼 가독성이 나쁘다 — 실제로 적용된 모습으로 보여준다. 표(TKN-01 규칙
@@ -62,12 +65,38 @@ export function GuidesPage({ state: requestedState, initialDocId }: { state?: st
   const [docList, setDocList] = useState(documents)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
   const [retryTarget, setRetryTarget] = useState<Doc | null>(null)
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   const queryClient = useQueryClient()
   const documentsQuery = useGuideDocuments(!isMockState)
   const uploadMutation = useUploadGuideDocument()
   const deleteMutation = useDeleteGuideDocument()
+  const guideSetQuery = useGuideSet()
+  const renameMutation = useRenameGuideSet()
+  const guideSetName = guideSetQuery.data?.name ?? DEFAULT_GUIDE_SET_NAME
+
+  function startEditingName() {
+    setNameDraft(guideSetName)
+    setIsEditingName(true)
+  }
+
+  async function saveName() {
+    const trimmed = nameDraft.trim()
+    if (!trimmed || trimmed === guideSetName) {
+      setIsEditingName(false)
+      return
+    }
+    try {
+      await renameMutation.mutateAsync(trimmed)
+      setLiveMessage(`가이드 세트 이름을 "${trimmed}"(으)로 바꿨어요.`)
+      setIsEditingName(false)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '이름을 바꾸지 못했어요.'
+      setLiveMessage(message)
+    }
+  }
 
   const realDocs: Doc[] = useMemo(
     () =>
@@ -182,7 +211,7 @@ export function GuidesPage({ state: requestedState, initialDocId }: { state?: st
   return <AppShell activeNav="가이드 관리">
     <div data-state={mockState}
  className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <PageHeader title="가이드 관리" description="컴포넌트를 생성할 때 참고할 디자인 가이드 문서를 관리해요. 지금 보이는 Sample DS는 GuideUI가 기본으로 제공하는 예시 가이드예요." actions={<><span className="text-sm text-fg-secondary">Sample DS · 문서 {activeDocs.length}개</span><Button type="button" className="bg-brand-600 text-fg-inverse hover:bg-brand-600/90" onClick={() => fileRef.current?.click()}><Upload aria-hidden="true" data-icon="inline-start" />문서 올리기</Button></>} />
+      <PageHeader title="가이드 관리" description={guideSetName === DEFAULT_GUIDE_SET_NAME ? '컴포넌트를 생성할 때 참고할 디자인 가이드 문서를 관리해요. 지금 보이는 Sample DS는 GuideUI가 기본으로 제공하는 예시 가이드예요.' : '컴포넌트를 생성할 때 참고할 디자인 가이드 문서를 관리해요.'} actions={<><div className="flex items-center gap-1 text-sm text-fg-secondary">{isEditingName ? <><Input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveName(); if (e.key === 'Escape') setIsEditingName(false) }} aria-label="가이드 세트 이름" className="h-8 w-40" /><Button type="button" size="icon-sm" variant="ghost" aria-label="이름 저장" onClick={saveName}><Check aria-hidden="true" /></Button><Button type="button" size="icon-sm" variant="ghost" aria-label="이름 편집 취소" onClick={() => setIsEditingName(false)}><X aria-hidden="true" /></Button></> : <><span>{guideSetName} · 문서 {activeDocs.length}개</span><Button type="button" size="icon-sm" variant="ghost" aria-label="가이드 세트 이름 편집" onClick={startEditingName}><Pencil aria-hidden="true" /></Button></>}</div><Button type="button" className="bg-brand-600 text-fg-inverse hover:bg-brand-600/90" onClick={() => fileRef.current?.click()}><Upload aria-hidden="true" data-icon="inline-start" />문서 올리기</Button></>} />
 
       <section aria-labelledby="upload-title" className="flex flex-col gap-3"><h2 id="upload-title" className="sr-only">가이드 문서 올리기</h2><label
         htmlFor="guide-file"
