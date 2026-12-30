@@ -8,6 +8,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { useGuidePreferenceStore } from '@/lib/guide-preference-store'
+import { DEFAULT_GUIDE_SET_NAME } from '@/features/guides/guide-set'
+import { useGuideSet } from '@/features/guides/use-guide-set'
 
 type NavItem = '워크스페이스' | '가이드 관리' | '가이드 검색'
 
@@ -15,6 +17,8 @@ export function AppShell({ activeNav = '워크스페이스', children }: { activ
   const guideEnabled = useGuidePreferenceStore((s) => s.guideEnabled)
   const setGuideEnabled = useGuidePreferenceStore((s) => s.setGuideEnabled)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const guideSetQuery = useGuideSet()
+  const guideSetName = guideSetQuery.data?.name ?? DEFAULT_GUIDE_SET_NAME
   const navItems: { label: NavItem; href: string }[] = [
     { label: '워크스페이스', href: '/workspace' },
     { label: '가이드 관리', href: '/guides' },
@@ -23,9 +27,9 @@ export function AppShell({ activeNav = '워크스페이스', children }: { activ
   const GuideControls = () => <div className="flex items-center gap-3">
     <Select defaultValue="sample">
       <SelectTrigger aria-label="적용할 가이드" className="h-9 w-[164px] border-line bg-surface text-sm">
-        <SelectValue />
+        <SelectValue>{() => `가이드: ${guideSetName}`}</SelectValue>
       </SelectTrigger>
-      <SelectContent><SelectItem value="sample">가이드: Sample DS</SelectItem></SelectContent>
+      <SelectContent><SelectItem value="sample">가이드: {guideSetName}</SelectItem></SelectContent>
     </Select>
     <label className="flex items-center gap-2 text-sm text-fg-secondary"><Switch aria-label="가이드 적용" checked={guideEnabled} onCheckedChange={setGuideEnabled} /><span>가이드 적용</span><span className="text-fg-muted">{guideEnabled ? '켜짐' : '꺼짐'}</span></label>
   </div>
