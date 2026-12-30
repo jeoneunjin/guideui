@@ -111,8 +111,19 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   헤더에 심어주는 nonce에 의존한다 — `next.config.mjs`의 정적 `headers()`로
   CSP를 되돌리면(응답 헤더만 건드림) 에디터가 "Loading..."에서 멈추는 식으로
   조용히 깨진다. CSP를 고칠 땐 항상 `proxy.ts`/`lib/csp.ts` 쪽에서.
+- **#162 모바일 뷰포트 접근성 검사 완료**: 자동 axe 스캔을 모바일
+  프로젝트(Pixel 7)에도 추가(16→32개), 모바일에서만 드러나는
+  `scrollable-region-focusable` 위반 2건 수정, 그리고 **axe로는 안 잡히는
+  순수 레이아웃 버그**(워크스페이스 모바일 폭에서 데스크톱 3분할 전체가
+  `react-resizable-panels`의 인라인 스타일 때문에 숨겨지지 않고 같이
+  렌더링되던 것 — 안 보여도 Monaco가 계속 로드되고 있었음)를 스크린샷으로
+  직접 찾아서 `lib/use-media-query.ts`로 고침. 전후 스크린샷은
+  `docs/design/mobile-panel-bug-162/`, 상세 조사 과정은
+  `docs/stage-history.md` 참고.
 - **후속 과제로 남은 것(우선순위 낮음, 별도 이슈로 만들 것)**:
-  - 모바일 뷰포트 접근성 검사, 삭제 확인 모달류 접근성 검사(#15에서 범위 밖으로 뺌).
+  - 삭제 확인 모달류 접근성 검사(#15에서 범위 밖으로 뺌, 모바일 쪽은 #162로 완료).
+  - 랜딩 페이지 "제품 미리보기" 데모 블록이 모바일 폭에서 고정 너비(`min-w-[920px]`) +
+    `overflow-hidden`이라 내용이 잘림(#162 조사 중 발견, 이번엔 범위 밖으로 둠).
   - `eval/rules.ts`와 `sample-guide/README.md`의 규칙 레지스트리를 메타데이터
     수준에서 단일화하는 것(#143 논의) — sample-guide가 실제로 자주 바뀌기
     시작하기 전까진 투자 가치 낮다고 판단, 지금은 드리프트 감지 테스트(#143)로만
@@ -121,5 +132,8 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   `themeColor`가 여전히 라이트/다크 둘 다 선언돼 있어서(#9에서 CSS만 라이트로
   고정함) 브라우저 UI 색상 힌트가 실제 화면과 안 맞을 수 있음.
 
-다음 단계: #160(프로덕션 React error #412) 조사 중. STAGE 10은 완료 —
+다음 단계: PR #161(#160 Sentry 노이즈 필터링)·#162(모바일 접근성) 둘 다
+사용자 머지 확인 대기 중. #160 자체(정적 페이지 React #412 버그)는 추가
+조사 안 하기로 결정(비용 대비 이득 낮음 — Sentry 필터링만으로 충분).
+STAGE 10은 완료 —
 이후엔 STAGE 11(포트폴리오화, README·데모 영상·트러블슈팅 글·PPT).
