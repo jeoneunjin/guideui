@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Menu, X } from 'lucide-react'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Menu, X } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -25,12 +24,7 @@ export function AppShell({ activeNav = '워크스페이스', children }: { activ
     { label: '가이드 검색', href: '/search' },
   ]
   const GuideControls = () => <div className="flex items-center gap-3">
-    <Select defaultValue="sample">
-      <SelectTrigger aria-label="적용할 가이드" className="h-9 w-[164px] border-line bg-surface text-sm">
-        <SelectValue>{() => `가이드: ${guideSetName}`}</SelectValue>
-      </SelectTrigger>
-      <SelectContent><SelectItem value="sample">가이드: {guideSetName}</SelectItem></SelectContent>
-    </Select>
+    <span className="flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-fg-secondary">가이드: <span className="ml-1 font-medium text-fg-primary">{guideSetName}</span></span>
     <label className="flex items-center gap-2 text-sm text-fg-secondary"><Switch aria-label="가이드 적용" checked={guideEnabled} onCheckedChange={setGuideEnabled} /><span>가이드 적용</span><span className="text-fg-muted">{guideEnabled ? '켜짐' : '꺼짐'}</span></label>
   </div>
   return <div className="flex h-screen flex-col bg-surface-subtle text-fg-primary">
