@@ -1551,3 +1551,25 @@ prop 하나로 92점/100점 두 상태만 흉내 내는 완전한 v0 목업이�
   검증: `npx tsc --noEmit`, `npm run test:unit`(435개, 신규 라우트
   테스트 5개 포함), `npm run build`, 브라우저로 직접 이름 변경 →
   헤더·검색 페이지 양쪽 다 즉시 반영되는지 확인.
+
+- **#168 헤더 가이드 드롭다운 → 읽기 전용 표시** — #166 마무리 직후
+  사용자가 "드롭다운이 사실 의미 없는 거 아니냐"고 다시 지적해서 바로
+  이어서 진행. 계획 단계에서 조사해보니 `components/ui/select.tsx`
+  프리미티브가 코드베이스 전체에서 `app-shell.tsx` 한 곳에서만 쓰이고
+  있었고, e2e·유닛 테스트 어디에도 이 Select의 동작(`aria-label="적용할
+  가이드"`, combobox 역할 등)을 직접 참조하는 테스트가 없어서 제거
+  리스크가 낮다고 판단 — 계획대로 `Select`/`SelectContent`/`SelectItem`/
+  `SelectTrigger`/`SelectValue`를 걷어내고 테두리만 남긴 정적 텍스트
+  배지("가이드: {이름}")로 교체, 화살표·hover/focus 스타일은 빼서 클릭해도
+  아무 일 없는 순수 표시라는 게 드러나게 했다. 이름 변경은 그대로
+  `/guides` 인라인 편집으로만 가능 — 헤더는 "뭐가 적용 중인지 보여주기"만
+  담당하도록 역할을 명확히 나눴다.
+
+  검증 중 `npx playwright test e2e/a11y.spec.ts`에서 `/workspace 실제
+  전송 성공`(chromium) 1건이 실패했는데, 단독 재실행·전체 재실행 둘 다
+  통과해서 병렬 실행 중 타이밍 문제로 인한 일시적 플레이크로 판단(이
+  변경이 건드린 적 없는 workspace 채팅 기능이라 인과관계도 없음).
+
+  검증: `npx tsc --noEmit`, `npm run test:unit`(435개), `npm run build`,
+  `npx playwright test e2e/a11y.spec.ts`(29 passed, 3 skipped — 재실행
+  후 회귀 없음 확인), 브라우저로 배지 클릭 시 아무 반응 없는지 직접 확인.
