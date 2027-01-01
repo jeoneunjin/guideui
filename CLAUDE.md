@@ -175,7 +175,7 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   (`npm run build && npm start`)로 찍을 것** — dev 모드로 찍으면 화면
   좌하단에 Next.js 개발자 도구 배지가 그대로 찍힘(실제로 한 번 이렇게
   찍었다가 사용자가 지적해서 다시 찍음). PR #171·#173 머지 완료.
-- **"낯선 사람 신뢰성 점검" 진행 중**: 사전 지식 없는 방문자가 처음 봤을 때
+- **"낯선 사람 신뢰성 점검" 완료**: 사전 지식 없는 방문자가 처음 봤을 때
   신뢰가 가는지 점검. 커밋 히스토리는 점검 결과 매우 깨끗함(136개 중 133개가
   `종류: 설명 (#이슈)` 컨벤션 일관 준수, "wip" 류 메시지 없음, 시크릿 유출
   이력 없음, `.gitignore` 정상) — 추가 조치 불필요. **README.md는 저장소에
@@ -187,7 +187,21 @@ Vercel AI SDK · Supabase(Postgres + pgvector) · Sandpack(미리보기) · Mona
   - GitHub 저장소 설명이 자동 생성된 일반적인 문구("AI-powered developer
     guide UI")였던 것을 실제 핵심 가치를 설명하는 문구로 교체(PR 없이
     바로 반영되는 설정이라 `gh repo edit`으로 직접 처리).
-  - 남은 것: 테스트 커버리지 전수 확인(원래 우선순위 목록의 마지막 항목).
+- **#176 테스트 커버리지 전수 확인 완료**(원래 우선순위 목록의 마지막 항목):
+  `@vitest/coverage-v8`를 처음 설치해 전체 측정 — 88.47%→91.67%(statements),
+  81.84%→84.85%(branch)로 개선. 비어 있던 핵심 로직 위주로 보강:
+  - `lib/rag/search.ts`(RAG 검색 핵심 함수) 0%→100%
+  - `lib/llm.ts`의 `getGenerationModel()` 0%→대부분 — **과거 실제로
+    doStream 누락 버그가 났던 함수인데 지금까지 테스트가 없었음**
+    (`getEmbeddingModel()`만 테스트돼 있었음, 비대칭을 뒤늦게 발견)
+  - `app/api/guides/route.ts`(36%→93%)·`[id]/route.ts`(47%→90%) — #72
+    때 "내부 에러 미노출" 케이스만 테스트해뒀던 걸 정상 동작(목록 조회·
+    삭제+스토리지 정리)까지 확장
+  - `workspace-store.ts`의 a11y 결과/에러 상호 배타 불변식 테스트 추가
+  - `npm run test:coverage` 스크립트 추가. 나머지 중간 수준 커버리지
+    라우트(`guides/[id]/chunks`·`guides/search`·`guides/set`, 70~85%)는
+    심각한 공백이 아니라고 판단해 이번 범위에서 의도적으로 제외 — 전체
+    100%가 목표가 아니라 "위험한 공백 메우기"가 목표였음. PR #177 머지 완료.
 
 STAGE 10은 완료 — 이후엔 STAGE 11(포트폴리오화, README 작성·데모 영상·
-트러블슈팅 글·PPT), 그 전 품질 점검 단계(#162~#174)도 거의 마무리.
+트러블슈팅 글·PPT), 그 전 품질 점검 단계(#162~#176)도 모두 마무리.
