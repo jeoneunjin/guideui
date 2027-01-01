@@ -31,7 +31,7 @@ export function LandingPage() {
 
         <section className="px-4 pt-8 pb-section md:pt-section" aria-label="제품 미리보기">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-card border border-line bg-surface shadow-card">
-            <img src="/landing/hero-workspace.jpg" alt="GuideUI 워크스페이스에서 가이드 규칙을 반영해 로그인 폼을 생성한 실제 화면" className="w-full" />
+            <img src="/landing/hero-workspace.png" alt="GuideUI 워크스페이스에서 가이드 규칙을 반영해 로그인 폼을 생성한 실제 화면" className="w-full" />
           </div>
         </section>
 
