@@ -29,22 +29,13 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="overflow-hidden px-4 pt-8 pb-section md:pt-section" aria-label="제품 미리보기">
+        <section className="px-4 pt-8 pb-section md:pt-section" aria-label="제품 미리보기">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-card border border-line bg-surface shadow-card">
-            <div role="img" aria-label="GuideUI 워크스페이스 화면 예시" className="min-w-[920px]">
-              <div className="flex h-9 items-center border-b border-line px-4 text-xs text-fg-muted">GuideUI / 워크스페이스 <span className="ml-auto">가이드 적용 켜짐</span></div>
-              <div className="grid grid-cols-[24%_42%_34%] divide-x divide-line">
-                <div className="flex min-h-[300px] flex-col gap-4 p-4 text-sm">
-                  <p className="font-medium text-fg-primary">채팅</p><p className="ml-auto border border-line p-3">로그인 폼 만들어줘</p><p className="border border-line p-3 text-fg-secondary">가이드에 맞춰 로그인 폼을 만들었어요.</p><p className="mt-auto border-t border-line pt-3 text-fg-muted">요청 입력</p>
-                </div>
-                <div className="min-h-[300px] bg-code-bg p-4"><div className="mb-4 flex gap-4 border-b border-line pb-2 text-sm"><span className="border-b-2 border-brand-600 pb-2 font-medium text-code-fg">코드</span><span className="text-code-fg">Diff</span><span className="text-code-fg">버전</span></div><pre className="font-mono text-xs leading-6 text-code-fg">{`export default function Login() {\n  return (\n    <form className="flex flex-col gap-4">\n      <h3>로그인</h3>\n      <label>이메일</label>\n      <input type="email" />\n      <button>로그인</button>\n    </form>\n  )\n}`}</pre></div>
-                <div className="min-h-[300px] p-4"><p className="mb-4 font-medium">미리보기</p><div className="border border-line p-4"><div className="flex flex-col gap-3 text-sm"><span>이메일</span><div className="h-9 border border-line-input" /><span>비밀번호</span><div className="h-9 border border-line-input" /><div className="h-9 bg-brand-600 text-center py-2 text-sm font-medium text-fg-inverse">로그인</div></div></div><div className="mt-5 border-t border-line pt-4 text-sm"><p className="font-medium">접근성 검사</p><p className="mt-2 text-fg-secondary">접근성 점수 92점 · 위반 1건</p></div></div>
-              </div>
-            </div>
+            <img src="/landing/hero-workspace.jpg" alt="GuideUI 워크스페이스에서 가이드 규칙을 반영해 로그인 폼을 생성한 실제 화면" className="w-full" />
           </div>
         </section>
 
-        <section className="px-4 py-section"><div className="mx-auto max-w-5xl"><h2 className="mb-8 text-xl font-bold">이렇게 동작해요</h2><div className="grid gap-0 md:grid-cols-4">{steps.map(([number, title, body], index) => <div key={number} className={`flex flex-col gap-3 border-line py-4 md:px-5 md:py-0 ${index > 0 ? 'border-t md:border-l md:border-t-0' : ''}`}><span className="text-sm font-bold text-fg-muted">{number}</span><h3 className="text-base font-bold">{title}</h3><p className="text-sm leading-6 text-fg-secondary">{body}</p></div>)}</div></div></section>
+        <section className="px-4 py-section"><div className="mx-auto max-w-5xl"><h2 className="mb-8 text-xl font-bold">이렇게 동작해요</h2><div className="grid gap-6 md:grid-cols-4">{steps.map(({ number, title, body, image, imageAlt }, index) => <div key={number} className={`flex flex-col gap-3 border-line pt-4 md:px-5 md:pt-0 ${index > 0 ? 'border-t md:border-l md:border-t-0' : ''}`}><span className="text-sm font-bold text-fg-muted">{number}</span><h3 className="text-base font-bold">{title}</h3><p className="text-sm leading-6 text-fg-secondary">{body}</p><img src={image} alt={imageAlt} className="mt-1 rounded-card border border-line" /></div>)}</div></div></section>
 
         <section className="bg-surface-subtle px-4 py-12 md:py-16"><div className="mx-auto max-w-5xl"><h2 className="mb-8 text-xl font-bold">주요 기능</h2><div className="grid gap-8 md:grid-cols-3">{capabilities.map(({ icon: Icon, title, body }) => <div key={title} className="flex flex-col gap-3"><Icon aria-hidden="true" className="text-fg-brand" /><h3 className="text-base font-bold">{title}</h3><p className="text-sm leading-6 text-fg-secondary">{body}</p></div>)}</div></div></section>
       </main>
